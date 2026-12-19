@@ -1,0 +1,27 @@
+{
+  "_readme": "The one place for every product decision this page shows. Change a value, run `python3 build.py`, commit index.html with it. null means not decided: the page leaves that part out, and build.py lists it.",
+
+  "draft": true,
+  "_draft": "true shows a 'Draft, not final' bar at the top of the page. Set false once the price and plan are settled.",
+
+  "monthly_price_usd": 3,
+  "_monthly_price_usd": "Working figure, not final. Must match the Stripe Price in STRIPE_MONTHLY_PRICE_ID.",
+
+  "yearly_price_usd": null,
+  "_yearly_price_usd": "Not decided. The web app has no yearly option yet, so keep null until it does.",
+
+  "free_emails_per_month": null,
+  "_free_emails_per_month": "Not decided. Must match the FREE_EMAILS_PER_MONTH Script Property (unset there = 0 = no free tier).",
+
+  "fair_use_emails_per_month": null,
+  "_fair_use_emails_per_month": "Not decided. Must match FAIR_USE_EMAILS_PER_MONTH (unset there = no cap). null shows 'no monthly limit'.",
+
+  "install_url": null,
+  "_install_url": "The Google Workspace Marketplace listing, once it exists. null shows 'Not open to the public yet' in place of the Install button.",
+
+  "contact_email": null,
+  "_contact_email": "Not decided. A support address for the product. null leaves the contact line out.",
+
+  "site_url": null,
+  "_site_url": "The product's own domain, once chosen. null leaves the canonical link out (the page is at owencorpening.github.io/ghost-tracker-pages/ until then)."
+}
