@@ -23,5 +23,11 @@
   "_contact_email": "Not decided. A support address for the product. null leaves the contact line out.",
 
   "site_url": null,
-  "_site_url": "The product's own domain, once chosen. null leaves the canonical link out (the page is at owencorpening.github.io/ghost-tracker-pages/ until then)."
+  "_site_url": "The product's own domain, once chosen. null leaves the canonical link out (the page is at owencorpening.github.io/ghost-tracker-pages/ until then).",
+
+  "operator_name": null,
+  "_operator_name": "Not decided. Who runs Ghost Tracker, as the privacy policy names them (a person's name or a business name). null shows a highlighted placeholder on privacy.html.",
+
+  "privacy_effective_date": null,
+  "_privacy_effective_date": "Not decided. The date the privacy policy takes effect, written out (for example January 5, 2027). Change it whenever the policy changes. null shows a highlighted placeholder."
 }

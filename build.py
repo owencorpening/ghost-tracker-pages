@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds index.html from src/index.template.html and site.json.
+"""Builds index.html and privacy.html from src/*.template.html and site.json.
 
     python3 build.py          write index.html
-    python3 build.py --check  exit 1 if index.html is out of step
+    python3 build.py --check  exit 1 if either page is out of step
 
 No dependencies beyond the Python standard library. The page itself has
 no JavaScript: every choice in site.json is settled here, at build time.
@@ -21,7 +21,35 @@ UNDECIDED = {
     "install_url": "Marketplace listing (install link)",
     "contact_email": "contact address",
     "site_url": "product domain",
+    "operator_name": "operator name (privacy policy)",
+    "privacy_effective_date": "privacy policy effective date",
 }
+
+
+def todo(label):
+    """A visible marker for a decision site.json leaves open (privacy page)."""
+    return f'<span class="todo">[{html.escape(label)} not set]</span>'
+
+
+def render_privacy(cfg):
+    e = html.escape
+    contact = cfg.get("contact_email")
+    contact_html = (f'<a href="mailto:{e(contact, quote=True)}">{e(contact)}</a>'
+                    if contact else todo("contact address"))
+    operator = cfg.get("operator_name")
+    date = cfg.get("privacy_effective_date")
+    site = cfg.get("site_url")
+    canonical = (f'\n  <link rel="canonical" href="{e(site.rstrip("/") + "/privacy.html", quote=True)}">'
+                 if site else "")
+    draft_bar = ('\n  <div class="draft">Draft: this policy is not final.</div>'
+                 if cfg.get("draft") else "")
+    tpl = Template((ROOT / "src" / "privacy.template.html").read_text())
+    return tpl.substitute(
+        contact=contact_html,
+        operator=e(operator) if operator else todo("operator name"),
+        effective_date=e(date) if date else todo("effective date"),
+        canonical=canonical, draft_bar=draft_bar,
+    )
 
 
 def money(n):
@@ -90,21 +118,23 @@ def render(cfg):
 
 def main():
     cfg = json.loads((ROOT / "site.json").read_text())
-    out = render(cfg)
-    target = ROOT / "index.html"
+    pages = {"index.html": render(cfg), "privacy.html": render_privacy(cfg)}
     if "--check" in sys.argv:
-        if not target.exists() or target.read_text() != out:
-            print("index.html is out of step with site.json: run python3 build.py")
+        stale = [name for name, out in pages.items()
+                 if not (ROOT / name).exists() or (ROOT / name).read_text() != out]
+        if stale:
+            print(", ".join(stale) + " out of step with site.json: run python3 build.py")
             return 1
-        print("index.html is up to date")
+        print("pages are up to date")
         return 0
-    target.write_text(out)
-    print(f"wrote {target.name}")
+    for name, out in pages.items():
+        (ROOT / name).write_text(out)
+        print(f"wrote {name}")
     open_items = [label for key, label in UNDECIDED.items() if not cfg.get(key)]
     if cfg.get("draft"):
         open_items.insert(0, "draft bar is on (price not final)")
     if open_items:
-        print("not decided yet, left off the page: " + "; ".join(open_items))
+        print("not decided yet (left off index.html, highlighted on privacy.html): " + "; ".join(open_items))
     return 0
 
 
