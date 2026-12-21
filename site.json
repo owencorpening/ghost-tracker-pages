@@ -29,5 +29,14 @@
   "_operator_name": "Not decided. Who runs Ghost Tracker, as the privacy policy names them (a person's name or a business name). null shows a highlighted placeholder on privacy.html.",
 
   "privacy_effective_date": null,
-  "_privacy_effective_date": "Not decided. The date the privacy policy takes effect, written out (for example January 5, 2027). Change it whenever the policy changes. null shows a highlighted placeholder."
+  "_privacy_effective_date": "Not decided. The date the privacy policy takes effect, written out (for example January 5, 2027). Change it whenever the policy changes. null shows a highlighted placeholder.",
+
+  "terms_effective_date": null,
+  "_terms_effective_date": "Not decided. The date the terms take effect, written out. Change it whenever the terms change. null shows a highlighted placeholder on terms.html.",
+
+  "governing_law": null,
+  "_governing_law": "Not decided. Whose laws govern the terms, as it reads after 'the laws of', for example 'the State of Texas, USA'. null shows a highlighted placeholder.",
+
+  "refund_note": null,
+  "_refund_note": "Not decided. One or two sentences on refunds, for example 'We don't refund part months, but write to us if something went wrong.' null shows a highlighted placeholder."
 }

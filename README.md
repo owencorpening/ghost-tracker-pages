@@ -4,11 +4,14 @@ Public pages for Ghost Tracker, served by GitHub Pages from `main`:
 
 - `index.html`: the sign-up page (what it does, how it works, pricing, privacy)
 - `privacy.html`: the full privacy policy (the URL for the Marketplace listing and the OAuth consent screen)
+- `terms.html`: terms of service (the Marketplace listing's terms link)
+- `support.html`: help and contact (the Marketplace listing's support link)
 - `success.html`, `cancel.html`: where Stripe Checkout returns
+- `assets/`: the add-on's icon (`icon-128.png`, also its `logoUrl`) and the Marketplace listing graphics (`icon-32/48/96/128.png`, `marketplace-banner-220x140.png`), exported from the Ghost Tracker brand kit
 
 ## Changing the pages
 
-`index.html` and `privacy.html` are generated. Edit `src/index.template.html` or `src/privacy.template.html` for wording or layout, and `site.json` for price, plan limits, install link, contact address, domain, and the policy's operator name and effective date. Then:
+`index.html` and `privacy.html` are generated. Edit the `src/*.template.html` files for wording or layout, and `site.json` for price, plan limits, install link, contact address, domain, operator name, the two effective dates, governing law and refund wording. Then:
 
 ```bash
 python3 build.py          # writes index.html and lists what's still undecided
