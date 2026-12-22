@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds index.html and privacy.html from src/*.template.html and site.json.
+"""Builds index.html, privacy.html, terms.html and support.html from
+src/*.template.html and site.json.
 
     python3 build.py          write index.html
     python3 build.py --check  exit 1 if either page is out of step
@@ -23,6 +24,9 @@ UNDECIDED = {
     "site_url": "product domain",
     "operator_name": "operator name (privacy policy)",
     "privacy_effective_date": "privacy policy effective date",
+    "terms_effective_date": "terms effective date",
+    "governing_law": "governing law (terms)",
+    "refund_note": "refund policy (terms)",
 }
 
 
@@ -50,6 +54,40 @@ def render_privacy(cfg):
         effective_date=e(date) if date else todo("effective date"),
         canonical=canonical, draft_bar=draft_bar,
     )
+
+
+def page_common(cfg, filename, draft_text):
+    e = html.escape
+    contact = cfg.get("contact_email")
+    site = cfg.get("site_url")
+    return {
+        "contact": (f'<a href="mailto:{e(contact, quote=True)}">{e(contact)}</a>'
+                    if contact else todo("contact address")),
+        "canonical": (f'\n  <link rel="canonical" href="{e(site.rstrip("/") + "/" + filename, quote=True)}">'
+                      if site else ""),
+        "draft_bar": (f'\n  <div class="draft">{e(draft_text)}</div>' if cfg.get("draft") else ""),
+    }
+
+
+def render_terms(cfg):
+    e = html.escape
+    operator = cfg.get("operator_name")
+    date = cfg.get("terms_effective_date")
+    law = cfg.get("governing_law")
+    refunds = cfg.get("refund_note")
+    tpl = Template((ROOT / "src" / "terms.template.html").read_text())
+    return tpl.substitute(
+        page_common(cfg, "terms.html", "Draft: these terms are not final."),
+        operator=e(operator) if operator else todo("operator name"),
+        effective_date=e(date) if date else todo("effective date"),
+        governing_law=e(law) if law else todo("governing law"),
+        refunds=e(refunds) if refunds else todo("refund policy"),
+    )
+
+
+def render_support(cfg):
+    tpl = Template((ROOT / "src" / "support.template.html").read_text())
+    return tpl.substitute(page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."))
 
 
 def money(n):
@@ -118,7 +156,8 @@ def render(cfg):
 
 def main():
     cfg = json.loads((ROOT / "site.json").read_text())
-    pages = {"index.html": render(cfg), "privacy.html": render_privacy(cfg)}
+    pages = {"index.html": render(cfg), "privacy.html": render_privacy(cfg),
+             "terms.html": render_terms(cfg), "support.html": render_support(cfg)}
     if "--check" in sys.argv:
         stale = [name for name, out in pages.items()
                  if not (ROOT / name).exists() or (ROOT / name).read_text() != out]
@@ -134,7 +173,7 @@ def main():
     if cfg.get("draft"):
         open_items.insert(0, "draft bar is on (price not final)")
     if open_items:
-        print("not decided yet (left off index.html, highlighted on privacy.html): " + "; ".join(open_items))
+        print("not decided yet (left off index.html, highlighted on the other pages): " + "; ".join(open_items))
     return 0
 
 
