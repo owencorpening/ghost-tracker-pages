@@ -90,13 +90,15 @@
 
     <section id="addon">
       <h2>What the Gmail add-on can access</h2>
-      <p>When you install the add-on, Google asks you to allow three permissions. This is what each one is for:</p>
+      <p>When you install the add-on, Google asks you to allow five permissions. This is what each one is for:</p>
       <table>
         <tr><th>Run as a Gmail add-on</th><td>Lets the Ghost Tracker button appear in Gmail's compose window. Google's name for it: <code>gmail.addons.execute</code>.</td></tr>
         <tr><th>Change the draft you're writing</th><td>Lets the add-on put the tracking image into the email you have open, and only when you click <strong>Insert tracking pixel</strong>. The add-on is set up with no access to the draft's contents, so it can't read what you've written, who it's to, or anything else in your mailbox. Google's name: <code>gmail.addons.current.action.compose</code>.</td></tr>
         <tr><th>See your email address</th><td>Lets the add-on work out your Ghost Tracker account and show you where alerts go. Google's name: <code>userinfo.email</code>.</td></tr>
+        <tr><th>Confirm who you are</th><td>Used only if you turn on reminders. Lets Google confirm to the Ghost Tracker server that it's really you asking, so nobody else can see your list. Google's name: <code>openid</code>.</td></tr>
+        <tr><th>Connect to an external service</th><td>Used only if you turn on reminders. Lets the add-on ask the Ghost Tracker server which of your tracked emails have no open recorded. Google's name: <code>script.external_request</code>.</td></tr>
       </table>
-      <p>From those permissions, the add-on uses exactly two things: your email address, and the label you type. Your email address goes to the Ghost Tracker server only when you click <strong>Turn on alerts</strong> or <strong>Monthly plan</strong>. The label goes into the tracking image's address, together with a short account code made from your email address.</p>
+      <p>From those permissions, the add-on uses exactly two things: your email address, and the label you type. Your email address goes to the Ghost Tracker server only when you click <strong>Turn on alerts</strong> or <strong>Monthly plan</strong>, or, if you turn on reminders, each time you open the Ghost Tracker panel. Then it goes inside a short-lived sign-in token from Google, which the server has Google check and doesn't keep. The token also holds your Google account's ID number, which we don't use or keep. The label goes into the tracking image's address, together with a short account code made from your email address.</p>
       <p>Ghost Tracker's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. In particular, we use Google user data only to provide Ghost Tracker's features, we don't sell it, we don't use it for advertising, and we don't use it to train or improve AI or machine-learning models.</p>
     </section>
 
@@ -108,6 +110,7 @@
         <tr><th>Phone number</th><td>The current sign-up doesn't ask for one. An earlier test form did. If you gave one there, it's kept with your account and not used.</td></tr>
         <tr><th>Your tracked emails</th><td>Each label you type, and each load of its tracking image (see the next section).</td></tr>
         <tr><th>Short-lived counters</th><td>To stop abuse, the server briefly remembers a scrambled form of each label and how many alerts each account got in the past hour. These expire within an hour. It also notes which month it last sent you a "free emails used up" email, so it sends that once.</td></tr>
+        <tr><th>Your own opens and reminders</th><td>When you put a tracking image in a draft, which loads you marked as your own, and whether a reminder about an email was shown. Your choice of reminder time stays in the add-on's own settings in your Google account.</td></tr>
       </table>
       <p>We use this only to send you alerts, run your plan, answer your questions, and stop abuse. We also count accounts and loads for our own dashboard; those counts have no email addresses, labels or account codes in them.</p>
     </section>
@@ -147,7 +150,7 @@
     <section id="choices">
       <h2>Your choices</h2>
       <ul>
-        <li><strong>See your tracked emails:</strong> the "See your tracked emails" link in any alert email opens a page, private to you, listing this month's tracked emails and their loads.</li>
+        <li><strong>See your tracked emails:</strong> the "See your tracked emails" link in any alert email opens a page, private to you, listing this month's tracked emails and their loads, and emails with no open recorded.</li>
         <li><strong>Stop alerts:</strong> use the link at the bottom of any alert email. The link next to it turns them back on.</li>
         <li><strong>Cancel or change your plan:</strong> use the "Manage your plan" link in any alert email, which opens Stripe's billing page.</li>
         <li><strong>Remove the add-on:</strong> uninstall it in Gmail, and remove its access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
