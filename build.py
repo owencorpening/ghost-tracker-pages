@@ -87,7 +87,8 @@ def render_terms(cfg):
 
 def render_support(cfg):
     tpl = Template((ROOT / "src" / "support.template.html").read_text())
-    return tpl.substitute(page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."))
+    return tpl.substitute(page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."),
+                          loads_per_hour=int(cfg["loads_per_hour"]))
 
 
 def money(n):
@@ -105,7 +106,9 @@ def render(cfg):
     else:
         plan_lines.append("No monthly limit on tracked emails")
     plan_lines += [
+        f"Up to {int(cfg['loads_per_hour'])} loads an hour recorded and alerted per account",
         "Alerts for later opens too, each labeled by who loaded it",
+        "Instant alerts, or one daily summary",
         "Cancel any time from the link in your alert emails",
     ]
     plan_list = "\n".join(f"          <li>{e(x)}</li>" for x in plan_lines)
