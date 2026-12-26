@@ -2,14 +2,21 @@
 """Builds index.html, privacy.html, terms.html and support.html from
 src/*.template.html and site.json.
 
-    python3 build.py          write index.html
-    python3 build.py --check  exit 1 if either page is out of step
+    python3 build.py          write the four pages
+    python3 build.py --check  write nothing; exit 1 if a page is out of step
 
-No dependencies beyond the Python standard library. The page itself has
+Either way it exits 2, and writes nothing, if a setting or a template is wrong.
+
+No dependencies beyond the Python standard library. The pages themselves have
 no JavaScript: every choice in site.json is settled here, at build time.
+Tests: python3 tests/test_build.py
 """
+import argparse
+import difflib
 import html
 import json
+import math
+import os
 import sys
 from pathlib import Path
 from string import Template
@@ -30,6 +37,110 @@ UNDECIDED = {
 }
 
 
+class BuildError(Exception):
+    """Something to put right before the pages can be built. The message is for the person building."""
+
+
+def is_price(v):
+    return (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            and v > 0 and round(v, 2) == v)
+
+
+def is_count(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def is_line(v):
+    return isinstance(v, str) and v != "" and v == v.strip() and "\n" not in v and "\r" not in v
+
+
+def is_address(v):
+    return is_line(v) and v.startswith("https://") and len(v) > 8 and not any(c.isspace() for c in v)
+
+
+def is_email(v):
+    return is_line(v) and not any(c.isspace() for c in v) and v.count("@") == 1 and all(v.split("@"))
+
+
+PRICE = (is_price, "a number of dollars above 0, such as 3 or 3.5, with at most two decimals")
+COUNT = (is_count, "a whole number above 0")
+LINE = (is_line, "one line of text in quotes, with no space at either end")
+ADDRESS = (is_address, "an address that starts with https://")
+SETTINGS = {
+    "draft": (lambda v: isinstance(v, bool), "true or false"),
+    "monthly_price_usd": PRICE,
+    "yearly_price_usd": PRICE,
+    "free_emails_per_month": COUNT,
+    "fair_use_emails_per_month": COUNT,
+    "install_url": ADDRESS,
+    "contact_email": (is_email, "one email address"),
+    "site_url": ADDRESS,
+    "operator_name": LINE,
+    "privacy_effective_date": LINE,
+    "terms_effective_date": LINE,
+    "governing_law": LINE,
+    "refund_note": LINE,
+}
+
+
+def check_settings(cfg):
+    """Every setting must be there, spelt right and of the right kind; a wrong one would otherwise go unseen."""
+    if not isinstance(cfg, dict):
+        raise BuildError("site.json must be a list of settings in { }.")
+    problems = []
+    for key in cfg:
+        # A name that starts with _ is a note for people.
+        if key not in SETTINGS and not key.startswith("_"):
+            near = difflib.get_close_matches(key, SETTINGS, 1)
+            problems.append(f'"{key}" isn\'t a setting' + (f'; did you mean "{near[0]}"?' if near else "."))
+    for key, (fits, what) in SETTINGS.items():
+        if key not in cfg:
+            problems.append(f'"{key}" is missing.' + (" Use null if it isn't decided." if key in UNDECIDED else ""))
+        elif not (fits(cfg[key]) or (cfg[key] is None and key in UNDECIDED)):
+            problems.append(f'"{key}" must be {what}' + (", or null if it isn't decided" if key in UNDECIDED else "")
+                            + f", not {json.dumps(cfg[key], ensure_ascii=False)}.")
+    if problems:
+        raise BuildError("site.json needs a change:\n" + "\n".join("  " + p for p in problems))
+
+
+def no_repeats(pairs):
+    """JSON quietly keeps the last of two settings with one name."""
+    names = [k for k, _ in pairs]
+    for name in names:
+        if names.count(name) > 1:
+            raise BuildError(f'site.json has "{name}" twice.')
+    return dict(pairs)
+
+
+def read(path):
+    try:
+        return (ROOT / path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise BuildError(f"{path} is missing.") from None
+    except (OSError, UnicodeDecodeError) as e:
+        raise BuildError(f"{path} can't be read: {e}") from None
+
+
+def load_settings():
+    try:
+        cfg = json.loads(read("site.json"), object_pairs_hook=no_repeats)
+    except json.JSONDecodeError as e:
+        raise BuildError(f"site.json isn't valid JSON: line {e.lineno}, column {e.colno}: {e.msg}.") from None
+    check_settings(cfg)
+    return cfg
+
+
+def fill(name, *args, **values):
+    """Fills in src/<name>.template.html. A $ that isn't a placeholder must be written $$ there."""
+    path = f"src/{name}.template.html"
+    try:
+        return Template(read(path)).substitute(*args, **values)
+    except KeyError as e:
+        raise BuildError(f"{path} uses ${e.args[0]}, which build.py doesn't fill in.") from None
+    except ValueError as e:
+        raise BuildError(f"{path}: {e}. Write a plain dollar sign as $$.") from None
+
+
 def todo(label):
     """A visible marker for a decision site.json leaves open (privacy page)."""
     return f'<span class="todo">[{html.escape(label)} not set]</span>'
@@ -47,8 +158,8 @@ def render_privacy(cfg):
                  if site else "")
     draft_bar = ('\n  <div class="draft">Draft: this policy is not final.</div>'
                  if cfg.get("draft") else "")
-    tpl = Template((ROOT / "src" / "privacy.template.html").read_text())
-    return tpl.substitute(
+    return fill(
+        "privacy",
         contact=contact_html,
         operator=e(operator) if operator else todo("operator name"),
         effective_date=e(date) if date else todo("effective date"),
@@ -75,9 +186,8 @@ def render_terms(cfg):
     date = cfg.get("terms_effective_date")
     law = cfg.get("governing_law")
     refunds = cfg.get("refund_note")
-    tpl = Template((ROOT / "src" / "terms.template.html").read_text())
-    return tpl.substitute(
-        page_common(cfg, "terms.html", "Draft: these terms are not final."),
+    return fill(
+        "terms", page_common(cfg, "terms.html", "Draft: these terms are not final."),
         operator=e(operator) if operator else todo("operator name"),
         effective_date=e(date) if date else todo("effective date"),
         governing_law=e(law) if law else todo("governing law"),
@@ -86,12 +196,11 @@ def render_terms(cfg):
 
 
 def render_support(cfg):
-    tpl = Template((ROOT / "src" / "support.template.html").read_text())
-    return tpl.substitute(page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."))
+    return fill("support", page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."))
 
 
 def money(n):
-    return f"${n:g}" if float(n) != int(n) else f"${int(n)}"
+    return f"${n:.2f}" if float(n) != int(n) else f"${int(n)}"
 
 
 def render(cfg):
@@ -146,28 +255,50 @@ def render(cfg):
     draft_bar = ('\n  <div class="draft">Draft: the price and plan on this page are not final.</div>'
                  if cfg.get("draft") else "")
 
-    tpl = Template((ROOT / "src" / "index.template.html").read_text())
-    return tpl.substitute(
+    return fill(
+        "index",
         price=e(price), plan_list=plan_list, yearly_line=yearly_line,
         free_block=free_block, cta=cta, cta_note=e(cta_note),
         contact_line=contact_line, canonical=canonical, draft_bar=draft_bar,
     )
 
 
-def main():
-    cfg = json.loads((ROOT / "site.json").read_text())
+def write_all(pages):
+    """Puts the new pages in place only once every one of them is on disk."""
+    new = {}
+    try:
+        for name, out in pages.items():
+            path = ROOT / f".{name}.new"
+            with open(path, "wb") as f:
+                new[name] = path
+                f.write(out.encode("utf-8"))
+        for name, path in new.items():
+            os.replace(path, ROOT / name)
+    except OSError as e:
+        raise BuildError(f"The pages can't be written: {e}") from None
+    finally:
+        for path in new.values():
+            path.unlink(missing_ok=True)
+
+
+def in_step(name, out):
+    path = ROOT / name
+    return path.is_file() and path.read_bytes() == out.encode("utf-8")
+
+
+def build(check):
+    cfg = load_settings()
     pages = {"index.html": render(cfg), "privacy.html": render_privacy(cfg),
              "terms.html": render_terms(cfg), "support.html": render_support(cfg)}
-    if "--check" in sys.argv:
-        stale = [name for name, out in pages.items()
-                 if not (ROOT / name).exists() or (ROOT / name).read_text() != out]
+    if check:
+        stale = [name for name, out in pages.items() if not in_step(name, out)]
         if stale:
-            print(", ".join(stale) + " out of step with site.json: run python3 build.py")
+            print(", ".join(stale) + " out of step with site.json or src/: run python3 build.py")
             return 1
         print("pages are up to date")
         return 0
-    for name, out in pages.items():
-        (ROOT / name).write_text(out)
+    write_all(pages)
+    for name in pages:
         print(f"wrote {name}")
     open_items = [label for key, label in UNDECIDED.items() if not cfg.get(key)]
     if cfg.get("draft"):
@@ -175,6 +306,17 @@ def main():
     if open_items:
         print("not decided yet (left off index.html, highlighted on the other pages): " + "; ".join(open_items))
     return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Builds the four pages from src/ and site.json.", allow_abbrev=False)
+    parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if any of the four pages is out of step")
+    args = parser.parse_args()
+    try:
+        return build(args.check)
+    except BuildError as e:
+        print(e, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

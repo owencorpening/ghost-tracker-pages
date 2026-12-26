@@ -11,14 +11,17 @@ Public pages for Ghost Tracker, served by GitHub Pages from `main`:
 
 ## Changing the pages
 
-`index.html` and `privacy.html` are generated. Edit the `src/*.template.html` files for wording or layout, and `site.json` for price, plan limits, install link, contact address, domain, operator name, the two effective dates, governing law and refund wording. Then:
+`index.html`, `privacy.html`, `terms.html` and `support.html` are generated. Edit the `src/*.template.html` files for wording or layout, and `site.json` for price, plan limits, install link, contact address, domain, operator name, the two effective dates, governing law and refund wording. Then:
 
 ```bash
-python3 build.py          # writes index.html and lists what's still undecided
-python3 build.py --check  # fails if index.html is out of step
+python3 build.py            # writes the four pages and lists what's still undecided
+python3 build.py --check    # writes nothing; fails if any of the four is out of step
+python3 tests/test_build.py # tests the builder on a temporary copy
 ```
 
-`null` in `site.json` means not decided: the sign-up page leaves that part out, and the privacy page shows a highlighted placeholder. `draft: true` shows a "not final" bar at the top. Keep the plan numbers in step with the web app's Script Properties (`FREE_EMAILS_PER_MONTH`, `FAIR_USE_EMAILS_PER_MONTH`, the Stripe Price).
+A setting that is missing, misspelt or of the wrong kind stops the build before any page is written. Each pull request runs the tests and `--check`.
+
+`null` in `site.json` means not decided: the sign-up page leaves that part out, and the privacy, terms and support pages show a highlighted placeholder. `draft: true` shows a "not final" bar at the top. Keep the plan numbers in step with the web app's Script Properties (`FREE_EMAILS_PER_MONTH`, `FAIR_USE_EMAILS_PER_MONTH`, the Stripe Price).
 
 The page has no JavaScript, no analytics and no external fonts or images.
 

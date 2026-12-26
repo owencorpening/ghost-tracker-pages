@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Tests for build.py and the pages it makes.
+
+    python3 tests/test_build.py
+
+Python's standard library only. Every build runs on a temporary copy, so the
+pages in the repo are never written.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILT = ["index.html", "privacy.html", "terms.html", "support.html"]
+BY_HAND = ["success.html", "cancel.html"]
+
+# For each setting that may be null: a value, what the build lists while it's
+# null, the text it puts on each page, and the placeholder shown there instead.
+SETTINGS = {
+    "yearly_price_usd": (30, "yearly price", {"index.html": "Or $30 a year."}, None),
+    "free_emails_per_month": (7, "free emails a month", {"index.html": "7 tracked emails a month, with"}, None),
+    "fair_use_emails_per_month": (450, "fair-use cap", {"index.html": "Up to 450 tracked emails a month"}, None),
+    "install_url": ("https://example.com/install", "Marketplace listing (install link)", {"index.html": "Install the Gmail add-on"}, None),
+    "contact_email": ("help@example.com", "contact address", dict.fromkeys(BUILT, "help@example.com"), "[contact address not set]"),
+    "site_url": ("https://ghost.example/", "product domain", {}, None),
+    "operator_name": ("Kim Example", "operator name (privacy policy)", dict.fromkeys(["privacy.html", "terms.html"], "run by Kim Example"), "[operator name not set]"),
+    "privacy_effective_date": ("May 1, 2031", "privacy policy effective date", {"privacy.html": "Effective May 1, 2031."}, "[effective date not set]"),
+    "terms_effective_date": ("June 2, 2032", "terms effective date", {"terms.html": "Effective June 2, 2032."}, "[effective date not set]"),
+    "governing_law": ("the State of Example", "governing law (terms)", {"terms.html": "the laws of the State of Example."}, "[governing law not set]"),
+    "refund_note": ("We refund whole months.", "refund policy (terms)", {"terms.html": "We refund whole months."}, "[refund policy not set]"),
+}
+NULLS = {**dict.fromkeys(SETTINGS), "draft": False, "monthly_price_usd": 3}
+FILLED = {**NULLS, **{key: s[0] for key, s in SETTINGS.items()}}
+CANONICAL = {"index.html": "https://ghost.example/", **{p: f"https://ghost.example/{p}" for p in BUILT[1:]}}
+
+
+class Page(HTMLParser):
+    """A page as a browser reads it: its text, its tags and their attributes."""
+
+    def __init__(self, source):
+        super().__init__(convert_charrefs=True)
+        self.source, self.tags, self.parts, self.css, self.todos = source, [], [], [], []
+        self.inside = []
+        self.feed(source)
+        self.close()
+        self.text = re.sub(r"\s+", " ", "".join(self.parts))
+        self.ids = {a["id"] for _, a in self.tags if a.get("id")}
+        self.links = [a["href"] for t, a in self.tags if t == "a" and "href" in a]
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+        if tag in ("style", "title", "span"):
+            self.inside.append("todo" if dict(attrs).get("class") == "todo" else tag)
+
+    def handle_endtag(self, tag):
+        if tag in ("style", "title", "span") and self.inside:
+            self.inside.pop()
+
+    def handle_data(self, data):
+        where = self.inside[-1] if self.inside else ""
+        if where == "style":
+            self.css.append(data)
+        elif where != "title":
+            self.parts.append(data)
+            if where == "todo":
+                self.todos.append(data)
+
+    def has_class(self, name):
+        return any(name in (a.get("class") or "").split() for _, a in self.tags)
+
+    def canonical(self):
+        return [a["href"] for t, a in self.tags if t == "link" and a.get("rel") == "canonical"]
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="ghost-pages-")
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        shutil.copy(ROOT / "build.py", self.dir)
+        shutil.copy(ROOT / "site.json", self.dir)
+        shutil.copytree(ROOT / "src", self.dir / "src")
+        for name in BUILT + BY_HAND:
+            shutil.copy(ROOT / name, self.dir)
+
+    def run_build(self, *args):
+        return subprocess.run([sys.executable, "-B", "build.py", *args], cwd=self.dir, capture_output=True, text=True, encoding="utf-8", timeout=60)
+
+    def settings(self, cfg):
+        (self.dir / "site.json").write_text(cfg if isinstance(cfg, str) else json.dumps(cfg), encoding="utf-8")
+
+    def files(self):
+        """Every file there is, hidden ones too, with its bytes."""
+        return {str(p.relative_to(self.dir)): p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}
+
+    def build(self, cfg):
+        """Builds the pages and returns them read, with the list of what's undecided."""
+        self.settings(cfg)
+        r = self.run_build()
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout + r.stderr)
+        listed = re.search(r"^not decided yet \([^)]*\): (.*)$", r.stdout, re.M)
+        pages = {name: Page((self.dir / name).read_text(encoding="utf-8")) for name in BUILT}
+        return pages, listed[1].split("; ") if listed else []
+
+
+class Settings(Case):
+    def assertUndecided(self, pages, listed, open_keys):
+        self.assertEqual(listed, [SETTINGS[k][1] for k in SETTINGS if k in open_keys])
+        for name, page in pages.items():
+            expected = {SETTINGS[k][3] for k in open_keys if name in SETTINGS[k][2] and SETTINGS[k][3] and name != "index.html"}
+            self.assertEqual(set(page.todos), expected, name)
+        for key, (_, _, shown, _) in SETTINGS.items():
+            for name, text in shown.items():
+                self.assertEqual(text in pages[name].text, key not in open_keys, f"{key} on {name}")
+        for name, page in pages.items():
+            self.assertEqual(page.canonical(), [] if "site_url" in open_keys else [CANONICAL[name]])
+
+    def test_every_setting_null(self):
+        pages, listed = self.build(NULLS)
+        self.assertUndecided(pages, listed, set(SETTINGS))
+        index = pages["index.html"].text
+        self.assertIn("Not open to the public yet", index)
+        self.assertIn("No monthly limit on tracked emails", index)
+        for word in ("Questions:", "$0", "a year", "not set"):
+            self.assertNotIn(word, index)
+
+    def test_every_setting_filled(self):
+        pages, listed = self.build(FILLED)
+        self.assertUndecided(pages, listed, set())
+        self.assertNotIn("Not open to the public yet", pages["index.html"].text)
+        self.assertNotIn("No monthly limit", pages["index.html"].text)
+
+    def test_each_setting_alone(self):
+        for key in SETTINGS:
+            with self.subTest(key):
+                pages, listed = self.build({**NULLS, key: FILLED[key]})
+                self.assertUndecided(pages, listed, set(SETTINGS) - {key})
+
+    def test_each_setting_the_only_one_missing(self):
+        for key in SETTINGS:
+            with self.subTest(key):
+                pages, listed = self.build({**FILLED, key: None})
+                self.assertUndecided(pages, listed, {key})
+
+    def test_the_install_button_goes_where_it_should(self):
+        self.assertIn("https://example.com/install", self.build(FILLED)[0]["index.html"].links)
+
+    def test_prices(self):
+        for value, shown in ((3, "$3"), (3.0, "$3"), (3.5, "$3.50"), (4.99, "$4.99"), (1234.5, "$1234.50")):
+            with self.subTest(value):
+                index = self.build({**NULLS, "monthly_price_usd": value, "yearly_price_usd": value})[0]["index.html"].text
+                self.assertIn(f"Monthly {shown} a month", index)
+                self.assertIn(f"Or {shown} a year.", index)
+
+    def test_draft(self):
+        for cfg in (NULLS, FILLED):
+            pages, listed = self.build({**cfg, "draft": True})
+            self.assertEqual(listed[0], "draft bar is on (price not final)")
+            for name, page in pages.items():
+                self.assertTrue(page.has_class("draft"), name)
+                self.assertIn("Draft: ", page.text, name)
+            for name, page in self.build({**cfg, "draft": False})[0].items():
+                self.assertFalse(page.has_class("draft"), name)
+                self.assertNotIn("Draft: ", page.text, name)
+
+    def test_values_come_out_as_text(self):
+        odd = """<b>"Zoë" & 'Søn'</b> $5 $price $$ ${x} &amp; ñ"""
+        plain = self.build(FILLED)[0]
+        keys = ["operator_name", "privacy_effective_date", "terms_effective_date", "governing_law", "refund_note"]
+        pages = self.build({**FILLED, **dict.fromkeys(keys, odd)})[0]
+        self.assertIn(f"run by {odd}", pages["privacy.html"].text)
+        self.assertIn(f"Effective {odd}.", pages["privacy.html"].text)
+        for start in ("run by ", "Effective ", "the laws of "):
+            self.assertIn(start + odd, pages["terms.html"].text)
+        self.assertEqual(pages["terms.html"].text.count(odd), 4)
+        for name in BUILT:
+            # No value added a tag or an attribute.
+            self.assertEqual(pages[name].tags, plain[name].tags, name)
+
+    def test_values_stay_inside_their_attributes(self):
+        url = """https://example.com/?a="1"&b=<2>&c='$price'&d=é"""
+        email = """"o'b&<$x>"@exämple.com"""
+        pages = self.build({**FILLED, "install_url": url, "site_url": url, "contact_email": email})[0]
+        self.assertIn(url, pages["index.html"].links)
+        self.assertEqual(pages["index.html"].canonical(), [url])
+        self.assertEqual(pages["terms.html"].canonical(), [url + "/terms.html"])
+        plain = self.build(FILLED)[0]
+        for name in BUILT:
+            self.assertIn(f"mailto:{email}", pages[name].links)
+            self.assertIn(email, pages[name].text)
+            self.assertEqual([(t, sorted(a)) for t, a in pages[name].tags], [(t, sorted(a)) for t, a in plain[name].tags], name)
+
+
+class Refusals(Case):
+    def assertRefused(self, *said, args=()):
+        before = self.files()
+        r = self.run_build(*args)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        for text in said:
+            self.assertIn(text, r.stderr)
+        self.assertEqual(self.files(), before)
+
+    def test_unknown_and_misspelt(self):
+        self.settings({**NULLS, "colour": "red", "refund_notes": "None."})
+        for args in ((), ("--check",)):
+            self.assertRefused('"colour" isn\'t a setting', '"refund_notes" isn\'t a setting; did you mean "refund_note"?', args=args)
+
+    def test_missing(self):
+        for key in NULLS:
+            with self.subTest(key):
+                self.settings({k: v for k, v in NULLS.items() if k != key})
+                self.assertRefused(f'"{key}" is missing')
+
+    def test_wrong_type(self):
+        wrong = {
+            "draft": [None, "false", 0],
+            "monthly_price_usd": [None, "3", "$3", True, 0, -3, 2.999, float("nan"), float("inf")],
+            "yearly_price_usd": ["30", False, 0],
+            "free_emails_per_month": ["7", 0.5, 0, True, -1],
+            "fair_use_emails_per_month": ["450", 1e3],
+            "install_url": ["", "example.com", "http://example.com", "javascript:alert(1)", "https://", "https://a b"],
+            "contact_email": ["", "help", "a@b@c", "@example.com", "Kim <kim@example.com>", ["a@b"]],
+            "site_url": ["ghost.example", 5],
+            "operator_name": ["", " Kim", "Kim\nExample", 5, {}],
+            "privacy_effective_date": [20310501, ""],
+            "terms_effective_date": [False],
+            "governing_law": ["  "],
+            "refund_note": [True, "Two\nlines"],
+        }
+        self.assertEqual(set(wrong), set(NULLS))
+        for key, values in wrong.items():
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    self.settings({**NULLS, key: value})
+                    self.assertRefused(f'"{key}" must be ')
+
+    def test_broken_json(self):
+        self.settings('{"draft": true,\n "monthly_price_usd": }')
+        self.assertRefused("isn't valid JSON: line 2")
+        self.settings('{"monthly_price_usd": 3, "monthly_price_usd": 5}')
+        self.assertRefused('has "monthly_price_usd" twice')
+        self.settings("[]")
+        self.assertRefused("must be a list of settings")
+
+    def test_missing_files(self):
+        for name in ["site.json", *(f"src/{p.replace('.html', '.template.html')}" for p in BUILT)]:
+            with self.subTest(name):
+                file = self.dir / name
+                kept = file.read_bytes()
+                file.unlink()
+                self.assertRefused(f"{name} is missing")
+                file.write_bytes(kept)
+
+    def test_broken_template(self):
+        file = self.dir / "src/support.template.html"
+        kept = file.read_text(encoding="utf-8")
+        file.write_text(kept + "$prize", encoding="utf-8")
+        self.assertRefused("src/support.template.html uses $prize")
+        file.write_text(kept + "costs $5", encoding="utf-8")
+        self.assertRefused("src/support.template.html: Invalid placeholder", "as $$")
+
+    def test_a_page_that_cannot_be_written_leaves_the_others_as_they_were(self):
+        self.settings(FILLED)
+        # The third page to be written.
+        (self.dir / ".terms.html.new").mkdir()
+        before = self.files()
+        self.assertRefused("The pages can't be written")
+        self.assertEqual(self.files(), before)
+
+    def test_a_misspelt_option_builds_nothing(self):
+        self.settings(FILLED)
+        self.assertRefused("--chek", args=("--chek",))
+
+
+class Check(Case):
+    def test_the_committed_pages_are_up_to_date(self):
+        before = self.files()
+        r = self.run_build("--check")
+        self.assertEqual((r.returncode, r.stdout), (0, "pages are up to date\n"), r.stderr)
+        self.assertEqual(self.files(), before)
+
+    def test_a_build_gives_the_committed_pages_byte_for_byte(self):
+        before = self.files()
+        self.assertEqual(self.run_build().returncode, 0)
+        self.assertEqual(self.files(), before)
+
+    def test_any_page_out_of_step_fails_and_stays(self):
+        changes = {"changed": lambda b: b.replace(b"Ghost", b"Goast", 1), "Windows line ends": lambda b: b.replace(b"\n", b"\r\n"), "gone": None}
+        for name in BUILT:
+            for what, change in changes.items():
+                with self.subTest(name, change=what):
+                    file = self.dir / name
+                    kept = file.read_bytes()
+                    file.write_bytes(change(kept)) if change else file.unlink()
+                    before = self.files()
+                    r = self.run_build("--check")
+                    self.assertEqual(r.returncode, 1)
+                    self.assertTrue(r.stdout.startswith(f"{name} out of step"), r.stdout)
+                    self.assertEqual(self.files(), before)
+                    file.write_bytes(kept)
+
+    def test_a_changed_price_is_out_of_step(self):
+        cfg = json.loads((self.dir / "site.json").read_text(encoding="utf-8"))
+        self.settings({**cfg, "monthly_price_usd": 4})
+        r = self.run_build("--check")
+        self.assertEqual((r.returncode, r.stdout.split(" out of")[0]), (1, "index.html"))
+
+
+class Pages(Case):
+    def check_each(self, check):
+        """Runs check(name, page, pages) on all six: as committed, and with everything null and filled."""
+        by_hand = {name: Page((ROOT / name).read_text(encoding="utf-8")) for name in BY_HAND}
+        sets = {
+            "committed": {n: Page((ROOT / n).read_text(encoding="utf-8")) for n in BUILT},
+            "null": self.build(NULLS)[0],
+            "filled": self.build(FILLED)[0],
+        }
+        for which, built in sets.items():
+            pages = {**built, **by_hand}
+            for name, page in pages.items():
+                with self.subTest(name, settings=which):
+                    check(name, page, pages)
+
+    def test_no_javascript(self):
+        def check(_name, page, _pages):
+            for tag, attrs in page.tags:
+                self.assertNotEqual(tag, "script")
+                self.assertEqual([a for a in attrs if a.startswith("on")], [], tag)
+                self.assertFalse([v for v in attrs.values() if v and v.strip().lower().startswith("javascript:")], tag)
+
+        self.check_each(check)
+
+    def test_nothing_is_loaded_from_another_address(self):
+        def check(_name, page, _pages):
+            css = " ".join([*page.css, *(a["style"] for _, a in page.tags if a.get("style"))])
+            loads = [a or b for a, b in re.findall(r"""url\(\s*['"]?([^'")]+)|@import\s+['"]([^'"]+)""", css)]
+            for tag, attrs in page.tags:
+                self.assertNotIn(tag, ("iframe", "object", "embed", "base", "form"))
+                self.assertNotEqual((attrs.get("http-equiv") or "").lower(), "refresh")
+                loads += [attrs[a] for a in ("src", "srcset", "poster", "background") if attrs.get(a)]
+                if tag == "link" and attrs.get("rel") != "canonical":
+                    loads.append(attrs["href"])
+            for address in loads:
+                self.assertTrue(address.startswith("data:"), address)
+
+        self.check_each(check)
+
+    def test_every_link_between_the_pages_opens(self):
+        def check(name, page, pages):
+            self.assertTrue(page.links, "no links at all")
+            for link in page.links:
+                if re.match(r"https://|mailto:", link):
+                    continue
+                self.assertNotRegex(link, r"^[a-z]+:|^/")
+                target, _, anchor = link.partition("#")
+                target = {"": name, "./": "index.html"}.get(target, unquote(target))
+                self.assertIn(target, pages, link)
+                if anchor:
+                    self.assertIn(anchor, pages[target].ids, link)
+
+        self.check_each(check)
+
+
+if __name__ == "__main__":
+    unittest.main()
