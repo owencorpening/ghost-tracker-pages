@@ -2,14 +2,21 @@
 """Builds index.html, privacy.html, terms.html and support.html from
 src/*.template.html and site.json.
 
-    python3 build.py          write index.html
-    python3 build.py --check  exit 1 if either page is out of step
+    python3 build.py          write the four pages
+    python3 build.py --check  write nothing; exit 1 if a page is out of step
 
-No dependencies beyond the Python standard library. The page itself has
+Either way it exits 2, and writes nothing, if a setting or a template is wrong.
+
+No dependencies beyond the Python standard library. The pages themselves have
 no JavaScript: every choice in site.json is settled here, at build time.
+Tests: python3 tests/test_build.py
 """
+import argparse
+import difflib
 import html
 import json
+import math
+import os
 import sys
 from pathlib import Path
 from string import Template
@@ -28,6 +35,114 @@ UNDECIDED = {
     "governing_law": "governing law (terms)",
     "refund_note": "refund policy (terms)",
 }
+
+
+class BuildError(Exception):
+    """Something to put right before the pages can be built. The message is for the person building."""
+
+
+def is_price(v):
+    return (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            and v > 0 and round(v, 2) == v)
+
+
+def is_count(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def is_line(v):
+    return isinstance(v, str) and v != "" and v == v.strip() and "\n" not in v and "\r" not in v
+
+
+def is_address(v):
+    return is_line(v) and v.startswith("https://") and len(v) > 8 and not any(c.isspace() for c in v)
+
+
+def is_email(v):
+    return is_line(v) and not any(c.isspace() for c in v) and v.count("@") == 1 and all(v.split("@"))
+
+
+PRICE = (is_price, "a number of dollars above 0, such as 3 or 3.5, with at most two decimals")
+COUNT = (is_count, "a whole number above 0")
+LINE = (is_line, "one line of text in quotes, with no space at either end")
+ADDRESS = (is_address, "an address that starts with https://")
+SETTINGS = {
+    "draft": (lambda v: isinstance(v, bool), "true or false"),
+    "monthly_price_usd": PRICE,
+    "yearly_price_usd": PRICE,
+    "free_emails_per_month": COUNT,
+    "fair_use_emails_per_month": COUNT,
+    "install_url": ADDRESS,
+    "contact_email": (is_email, "one email address"),
+    "site_url": ADDRESS,
+    "operator_name": LINE,
+    "privacy_effective_date": LINE,
+    "terms_effective_date": LINE,
+    "governing_law": LINE,
+    "refund_note": LINE,
+}
+
+
+class Settings(dict):
+    """site.json, remembering which settings the pages asked for."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.used = set()
+
+    def get(self, key, default=None):
+        self.used.add(key)
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self.used.add(key)
+        return super().__getitem__(key)
+
+    def __missing__(self, key):
+        raise BuildError(f'site.json needs a change:\n  "{key}" is missing.')
+
+    def unused(self):
+        """Settings no page asks for: misspelt ones, mostly. A name that starts with _ is a note for people."""
+        return [key for key in self if key not in self.used and key not in SETTINGS and not key.startswith("_")]
+
+
+def refuse(problems):
+    if problems:
+        raise BuildError("site.json needs a change:\n" + "\n".join("  " + p for p in problems))
+
+
+def check_settings(cfg):
+    """Every setting must be there and of the right kind; a wrong one would otherwise go unseen."""
+    problems = []
+    for key, (fits, what) in SETTINGS.items():
+        if key not in cfg:
+            near = difflib.get_close_matches(key, [k for k in cfg if k not in SETTINGS and not k.startswith("_")], 1)
+            problems.append(f'"{key}" is missing.' + (f' Is it the one spelt "{near[0]}"?' if near else "")
+                            + (" Use null if it isn't decided." if key in UNDECIDED else ""))
+        elif not (fits(cfg[key]) or (cfg[key] is None and key in UNDECIDED)):
+            problems.append(f'"{key}" must be {what}' + (", or null if it isn't decided" if key in UNDECIDED else "")
+                            + f", not {json.dumps(cfg[key], ensure_ascii=False)}.")
+    refuse(problems)
+
+
+def no_repeats(pairs):
+    """JSON quietly keeps the last of two settings with one name."""
+    names = [k for k, _ in pairs]
+    for name in names:
+        if names.count(name) > 1:
+            raise BuildError(f'site.json has "{name}" twice.')
+    return dict(pairs)
+
+
+def load_settings():
+    try:
+        cfg = json.loads((ROOT / "site.json").read_text(encoding="utf-8"), object_pairs_hook=no_repeats)
+    except json.JSONDecodeError as e:
+        raise BuildError(f"site.json isn't valid JSON: line {e.lineno}, column {e.colno}: {e.msg}.") from None
+    if not isinstance(cfg, dict):
+        raise BuildError("site.json must be a list of settings in { }.")
+    check_settings(cfg)
+    return Settings(cfg)
 
 
 def todo(label):
@@ -91,7 +206,7 @@ def render_support(cfg):
 
 
 def money(n):
-    return f"${n:g}" if float(n) != int(n) else f"${int(n)}"
+    return f"${n:.2f}" if float(n) != int(n) else f"${int(n)}"
 
 
 def render(cfg):
@@ -154,20 +269,49 @@ def render(cfg):
     )
 
 
-def main():
-    cfg = json.loads((ROOT / "site.json").read_text())
-    pages = {"index.html": render(cfg), "privacy.html": render_privacy(cfg),
-             "terms.html": render_terms(cfg), "support.html": render_support(cfg)}
-    if "--check" in sys.argv:
-        stale = [name for name, out in pages.items()
-                 if not (ROOT / name).exists() or (ROOT / name).read_text() != out]
+def write_all(pages):
+    """Puts the new pages in place only once every one of them is on disk."""
+    new = {}
+    try:
+        for name, out in pages.items():
+            path = ROOT / f".{name}.new"
+            with open(path, "wb") as f:
+                new[name] = path
+                f.write(out.encode("utf-8"))
+        for name, path in new.items():
+            os.replace(path, ROOT / name)
+    except OSError as e:
+        raise BuildError(f"The pages can't be written: {e}") from None
+    finally:
+        for path in new.values():
+            path.unlink(missing_ok=True)
+
+
+def in_step(name, out):
+    path = ROOT / name
+    return path.is_file() and path.read_bytes() == out.encode("utf-8")
+
+
+def build(check):
+    cfg = load_settings()
+    pages = {}
+    for name, make in (("index", render), ("privacy", render_privacy), ("terms", render_terms), ("support", render_support)):
+        try:
+            pages[f"{name}.html"] = make(cfg)
+        except KeyError as e:
+            raise BuildError(f"src/{name}.template.html uses ${e.args[0]}, which build.py doesn't fill in.") from None
+        except ValueError as e:
+            raise BuildError(f"src/{name}.template.html: {e}. Write a plain dollar sign as $$.") from None
+    refuse([f'"{key}" isn\'t a setting any page uses. Is it misspelt?' for key in cfg.unused()])
+    if check:
+        stale = [name for name, out in pages.items() if not in_step(name, out)]
         if stale:
-            print(", ".join(stale) + " out of step with site.json: run python3 build.py")
+            print(", ".join(stale) + " out of step with site.json or src/: run python3 build.py")
             return 1
         print("pages are up to date")
         return 0
-    for name, out in pages.items():
-        (ROOT / name).write_text(out)
+    write_all(pages)
+    for name in pages:
         print(f"wrote {name}")
     open_items = [label for key, label in UNDECIDED.items() if not cfg.get(key)]
     if cfg.get("draft"):
@@ -175,6 +319,20 @@ def main():
     if open_items:
         print("not decided yet (left off index.html, highlighted on the other pages): " + "; ".join(open_items))
     return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Builds the four pages from src/ and site.json.", allow_abbrev=False)
+    parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if any of the four pages is out of step")
+    args = parser.parse_args()
+    try:
+        return build(args.check)
+    except FileNotFoundError as e:
+        print(f"{Path(e.filename).relative_to(ROOT).as_posix()} is missing.", file=sys.stderr)
+        return 2
+    except BuildError as e:
+        print(e, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

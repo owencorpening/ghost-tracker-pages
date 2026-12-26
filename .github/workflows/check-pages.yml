@@ -1,0 +1,20 @@
+name: Check pages
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # Nothing to install: the runner's own Python.
+      - name: The pages match site.json and src/
+        run: python3 build.py --check
+      - name: Tests
+        if: always()
+        run: python3 tests/test_build.py
