@@ -83,24 +83,46 @@ SETTINGS = {
 }
 
 
+class Settings(dict):
+    """site.json, remembering which settings the pages asked for."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.used = set()
+
+    def get(self, key, default=None):
+        self.used.add(key)
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self.used.add(key)
+        return super().__getitem__(key)
+
+    def __missing__(self, key):
+        raise BuildError(f'site.json needs a change:\n  "{key}" is missing.')
+
+    def unused(self):
+        """Settings no page asks for: misspelt ones, mostly. A name that starts with _ is a note for people."""
+        return [key for key in self if key not in self.used and key not in SETTINGS and not key.startswith("_")]
+
+
+def refuse(problems):
+    if problems:
+        raise BuildError("site.json needs a change:\n" + "\n".join("  " + p for p in problems))
+
+
 def check_settings(cfg):
-    """Every setting must be there, spelt right and of the right kind; a wrong one would otherwise go unseen."""
-    if not isinstance(cfg, dict):
-        raise BuildError("site.json must be a list of settings in { }.")
+    """Every setting must be there and of the right kind; a wrong one would otherwise go unseen."""
     problems = []
-    for key in cfg:
-        # A name that starts with _ is a note for people.
-        if key not in SETTINGS and not key.startswith("_"):
-            near = difflib.get_close_matches(key, SETTINGS, 1)
-            problems.append(f'"{key}" isn\'t a setting' + (f'; did you mean "{near[0]}"?' if near else "."))
     for key, (fits, what) in SETTINGS.items():
         if key not in cfg:
-            problems.append(f'"{key}" is missing.' + (" Use null if it isn't decided." if key in UNDECIDED else ""))
+            near = difflib.get_close_matches(key, [k for k in cfg if k not in SETTINGS and not k.startswith("_")], 1)
+            problems.append(f'"{key}" is missing.' + (f' Is it the one spelt "{near[0]}"?' if near else "")
+                            + (" Use null if it isn't decided." if key in UNDECIDED else ""))
         elif not (fits(cfg[key]) or (cfg[key] is None and key in UNDECIDED)):
             problems.append(f'"{key}" must be {what}' + (", or null if it isn't decided" if key in UNDECIDED else "")
                             + f", not {json.dumps(cfg[key], ensure_ascii=False)}.")
-    if problems:
-        raise BuildError("site.json needs a change:\n" + "\n".join("  " + p for p in problems))
+    refuse(problems)
 
 
 def no_repeats(pairs):
@@ -112,33 +134,15 @@ def no_repeats(pairs):
     return dict(pairs)
 
 
-def read(path):
-    try:
-        return (ROOT / path).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        raise BuildError(f"{path} is missing.") from None
-    except (OSError, UnicodeDecodeError) as e:
-        raise BuildError(f"{path} can't be read: {e}") from None
-
-
 def load_settings():
     try:
-        cfg = json.loads(read("site.json"), object_pairs_hook=no_repeats)
+        cfg = json.loads((ROOT / "site.json").read_text(encoding="utf-8"), object_pairs_hook=no_repeats)
     except json.JSONDecodeError as e:
         raise BuildError(f"site.json isn't valid JSON: line {e.lineno}, column {e.colno}: {e.msg}.") from None
+    if not isinstance(cfg, dict):
+        raise BuildError("site.json must be a list of settings in { }.")
     check_settings(cfg)
-    return cfg
-
-
-def fill(name, *args, **values):
-    """Fills in src/<name>.template.html. A $ that isn't a placeholder must be written $$ there."""
-    path = f"src/{name}.template.html"
-    try:
-        return Template(read(path)).substitute(*args, **values)
-    except KeyError as e:
-        raise BuildError(f"{path} uses ${e.args[0]}, which build.py doesn't fill in.") from None
-    except ValueError as e:
-        raise BuildError(f"{path}: {e}. Write a plain dollar sign as $$.") from None
+    return Settings(cfg)
 
 
 def todo(label):
@@ -158,8 +162,8 @@ def render_privacy(cfg):
                  if site else "")
     draft_bar = ('\n  <div class="draft">Draft: this policy is not final.</div>'
                  if cfg.get("draft") else "")
-    return fill(
-        "privacy",
+    tpl = Template((ROOT / "src" / "privacy.template.html").read_text())
+    return tpl.substitute(
         contact=contact_html,
         operator=e(operator) if operator else todo("operator name"),
         effective_date=e(date) if date else todo("effective date"),
@@ -186,8 +190,9 @@ def render_terms(cfg):
     date = cfg.get("terms_effective_date")
     law = cfg.get("governing_law")
     refunds = cfg.get("refund_note")
-    return fill(
-        "terms", page_common(cfg, "terms.html", "Draft: these terms are not final."),
+    tpl = Template((ROOT / "src" / "terms.template.html").read_text())
+    return tpl.substitute(
+        page_common(cfg, "terms.html", "Draft: these terms are not final."),
         operator=e(operator) if operator else todo("operator name"),
         effective_date=e(date) if date else todo("effective date"),
         governing_law=e(law) if law else todo("governing law"),
@@ -196,7 +201,8 @@ def render_terms(cfg):
 
 
 def render_support(cfg):
-    return fill("support", page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."))
+    tpl = Template((ROOT / "src" / "support.template.html").read_text())
+    return tpl.substitute(page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."))
 
 
 def money(n):
@@ -255,8 +261,8 @@ def render(cfg):
     draft_bar = ('\n  <div class="draft">Draft: the price and plan on this page are not final.</div>'
                  if cfg.get("draft") else "")
 
-    return fill(
-        "index",
+    tpl = Template((ROOT / "src" / "index.template.html").read_text())
+    return tpl.substitute(
         price=e(price), plan_list=plan_list, yearly_line=yearly_line,
         free_block=free_block, cta=cta, cta_note=e(cta_note),
         contact_line=contact_line, canonical=canonical, draft_bar=draft_bar,
@@ -288,8 +294,15 @@ def in_step(name, out):
 
 def build(check):
     cfg = load_settings()
-    pages = {"index.html": render(cfg), "privacy.html": render_privacy(cfg),
-             "terms.html": render_terms(cfg), "support.html": render_support(cfg)}
+    pages = {}
+    for name, make in (("index", render), ("privacy", render_privacy), ("terms", render_terms), ("support", render_support)):
+        try:
+            pages[f"{name}.html"] = make(cfg)
+        except KeyError as e:
+            raise BuildError(f"src/{name}.template.html uses ${e.args[0]}, which build.py doesn't fill in.") from None
+        except ValueError as e:
+            raise BuildError(f"src/{name}.template.html: {e}. Write a plain dollar sign as $$.") from None
+    refuse([f'"{key}" isn\'t a setting any page uses. Is it misspelt?' for key in cfg.unused()])
     if check:
         stale = [name for name, out in pages.items() if not in_step(name, out)]
         if stale:
@@ -314,6 +327,9 @@ def main():
     args = parser.parse_args()
     try:
         return build(args.check)
+    except FileNotFoundError as e:
+        print(f"{Path(e.filename).relative_to(ROOT).as_posix()} is missing.", file=sys.stderr)
+        return 2
     except BuildError as e:
         print(e, file=sys.stderr)
         return 2

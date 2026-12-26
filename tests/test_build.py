@@ -36,7 +36,9 @@ SETTINGS = {
     "governing_law": ("the State of Example", "governing law (terms)", {"terms.html": "the laws of the State of Example."}, "[governing law not set]"),
     "refund_note": ("We refund whole months.", "refund policy (terms)", {"terms.html": "We refund whole months."}, "[refund policy not set]"),
 }
-NULLS = {**dict.fromkeys(SETTINGS), "draft": False, "monthly_price_usd": 3}
+# Settings the pages need that aren't in the list above keep their value from site.json.
+COMMITTED = {k: v for k, v in json.loads((ROOT / "site.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
+NULLS = {**COMMITTED, **dict.fromkeys(SETTINGS), "draft": False, "monthly_price_usd": 3}
 FILLED = {**NULLS, **{key: s[0] for key, s in SETTINGS.items()}}
 CANONICAL = {"index.html": "https://ghost.example/", **{p: f"https://ghost.example/{p}" for p in BUILT[1:]}}
 
@@ -211,7 +213,9 @@ class Refusals(Case):
     def test_unknown_and_misspelt(self):
         self.settings({**NULLS, "colour": "red", "refund_notes": "None."})
         for args in ((), ("--check",)):
-            self.assertRefused('"colour" isn\'t a setting', '"refund_notes" isn\'t a setting; did you mean "refund_note"?', args=args)
+            self.assertRefused('"colour" isn\'t a setting', '"refund_notes" isn\'t a setting', args=args)
+        self.settings({("refund_notes" if k == "refund_note" else k): v for k, v in NULLS.items()})
+        self.assertRefused('"refund_note" is missing. Is it the one spelt "refund_notes"?')
 
     def test_missing(self):
         for key in NULLS:
@@ -235,7 +239,7 @@ class Refusals(Case):
             "governing_law": ["  "],
             "refund_note": [True, "Two\nlines"],
         }
-        self.assertEqual(set(wrong), set(NULLS))
+        self.assertEqual(set(wrong), {"draft", "monthly_price_usd", *SETTINGS})
         for key, values in wrong.items():
             for value in values:
                 with self.subTest(key=key, value=value):
