@@ -79,6 +79,13 @@
         <li>The first time, open <strong>Your alerts</strong> and click <strong>Turn on alerts</strong>. We email you a link; click it to confirm the address is yours.</li>
         <li>For each email you want to track, type a label, such as <code>Inv_Acme_001</code>, and click <strong>Insert tracking pixel</strong>. Then send the email as usual.</li>
       </ol>
+      <p><strong>Need to know who opened it?</strong> Send each person their own email, with their name in the label, such as <code>Acme_001_Ana</code>. When one email goes to several people, they all get the same image, so an alert can't say which of them it was.</p>
+    </section>
+
+    <section id="links">
+      <h2>Tracked links</h2>
+      <p>To see clicks, type a label, open <strong>Tracked link</strong>, enter the address and click <strong>Insert tracked link</strong>. The reader goes straight to that address and you get an alert. Company mail filters sometimes open links to check them, so a click isn't proof that a person clicked.</p>
+      <p>Two links in one email share its label, so the alert doesn't say which one was clicked. Use a different label to tell them apart.</p>
     </section>
 
     <section id="labels">
@@ -87,9 +94,24 @@
         <tr><th>Opened in Gmail</th><td>Gmail loaded the image through Google's servers, which usually means the email was opened in Gmail. Gmail can keep a copy of the image, so later opens may not show.</td></tr>
         <tr><th>Fetched by Apple</th><td>Apple's servers loaded the image automatically, which Apple Mail often does as soon as an email arrives. It isn't a confirmed read.</td></tr>
         <tr><th>Loaded through Microsoft</th><td>Outlook opened it, or a company security filter checked it before delivery.</td></tr>
-        <tr><th>Opened</th><td>A mail app Ghost Tracker can't identify loaded the image.</td></tr>
+        <tr><th>Checked by a security scanner</th><td>The image was loaded from the network of a mail security company: a filter checking the email, not a person opening it.</td></tr>
+        <tr><th>Loaded from a hosting or VPN network</th><td>The image was loaded from a network of rented servers. Mail filters run there, and so do VPNs that people read email through.</td></tr>
+        <tr><th>Unclear by whom</th><td>Something Ghost Tracker can't identify loaded the image: a mail app, or a filter checking the email.</td></tr>
+        <tr><th>A link was clicked</th><td>A tracked link in the email was opened. When it came from Microsoft's network or a security scanner, the alert says it was probably a filter checking the link.</td></tr>
       </table>
       <p>An alert never proves that a person read the email. See <a href="terms.html#accuracy">what an alert does and doesn't mean</a>.</p>
+    </section>
+
+    <section id="verdicts">
+      <h2>How sure is each open?</h2>
+      <p>Each tracked email gets one verdict, worked out from everything that loaded its image. No verdict proves that a person read the email.</p>
+      <ul>
+        <li><strong>Likely opened:</strong> Gmail loaded the image, which normally means the email was opened there. It could have been you, looking at your Sent copy.</li>
+        <li><strong>Unclear:</strong> something loaded the image, but it could be a person or a mail filter. Outlook, VPNs and mail apps we can't identify show up here.</li>
+        <li><strong>Automatic only:</strong> every load looks like a server or a security filter, or came too soon after you added the tracker for someone to have received the email.</li>
+        <li><strong>No open recorded:</strong> nothing has loaded the image except perhaps you. The email may still have been read, because some apps block images.</li>
+      </ul>
+      <p>If a link in the email was clicked, that is shown separately. Open "Each load and click" on your tracked emails page to see the time and reason for each one.</p>
     </section>
 
     <section id="no-alert">
@@ -122,6 +144,8 @@
         <li>Each email comes up once. Emails older than 14 days are left out.</li>
         <li>It's only for you. Ghost Tracker never emails your reader, and doesn't send you an email about it either.</li>
       </ul>
+      <p>The tracked emails page opens on this month. Use the links at the top for an earlier month or for everything. <strong>Download everything (CSV)</strong> saves a file you can open in a spreadsheet: a row for each email, and a row for each load and click. Times in the file are in UTC. As on the page, a load doesn't prove that someone read the email. If a label starts with a sign such as = or +, the file puts an apostrophe in front so that your spreadsheet doesn't run it as a formula.</p>
+      <p>In Gmail, <strong>Show my tracked emails</strong> in the Ghost Tracker panel lists your 10 latest tracked emails with the same verdicts.</p>
     </section>
 
     <section id="account">
