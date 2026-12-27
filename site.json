@@ -16,6 +16,11 @@
   "fair_use_emails_per_month": null,
   "_fair_use_emails_per_month": "Not decided. Must match FAIR_USE_EMAILS_PER_MONTH (unset there = no cap). null shows 'no monthly limit'.",
 
+  "loads_per_hour": 500,
+  "_loads_per_hour": "Must match PIXEL_USER_HOURLY_CAP in ghost-tracker src/Code.js (loads and clicks recorded per account per hour).",
+  "alerts_per_hour": 20,
+  "_alerts_per_hour": "Must match ALERT_USER_HOURLY_CAP in ghost-tracker src/Code.js (docs/alert-sending.md). Past it, the rest of the hour's alerts come together in one late email.",
+
   "install_url": null,
   "_install_url": "The Google Workspace Marketplace listing, once it exists. null shows 'Not open to the public yet' in place of the Install button.",
 
