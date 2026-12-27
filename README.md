@@ -21,7 +21,7 @@ python3 tests/test_build.py # tests the builder on a temporary copy
 
 A setting that is missing, misspelt or of the wrong kind stops the build before any page is written. Each pull request runs the tests and `--check`.
 
-`null` in `site.json` means not decided: the sign-up page leaves that part out, and the privacy, terms and support pages show a highlighted placeholder. `draft: true` shows a "not final" bar at the top. Keep the plan numbers in step with the web app's Script Properties (`FREE_EMAILS_PER_MONTH`, `FAIR_USE_EMAILS_PER_MONTH`, the Stripe Price).
+`null` in `site.json` means not decided: the sign-up page leaves that part out, and the privacy, terms and support pages show a highlighted placeholder. `0` for `free_emails_per_month` means decided: no free tier. `draft: true` shows a "not final" bar at the top. Keep the plan numbers in step with the web app's Script Properties (`FREE_EMAILS_PER_MONTH`, `FAIR_USE_EMAILS_PER_MONTH`, the Stripe Price).
 
 The page has no JavaScript, no analytics and no external fonts or images.
 

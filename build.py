@@ -64,13 +64,14 @@ def is_email(v):
 
 PRICE = (is_price, "a number of dollars above 0, such as 3 or 3.5, with at most two decimals")
 COUNT = (is_count, "a whole number above 0")
+COUNT_OR_NONE = (lambda v: is_count(v) or (v == 0 and type(v) is int), "a whole number, 0 or more")
 LINE = (is_line, "one line of text in quotes, with no space at either end")
 ADDRESS = (is_address, "an address that starts with https://")
 SETTINGS = {
     "draft": (lambda v: isinstance(v, bool), "true or false"),
     "monthly_price_usd": PRICE,
     "yearly_price_usd": PRICE,
-    "free_emails_per_month": COUNT,
+    "free_emails_per_month": COUNT_OR_NONE,
     "fair_use_emails_per_month": COUNT,
     "install_url": ADDRESS,
     "contact_email": (is_email, "one email address"),
@@ -313,7 +314,7 @@ def build(check):
     write_all(pages)
     for name in pages:
         print(f"wrote {name}")
-    open_items = [label for key, label in UNDECIDED.items() if not cfg.get(key)]
+    open_items = [label for key, label in UNDECIDED.items() if cfg.get(key) is None]
     if cfg.get("draft"):
         open_items.insert(0, "draft bar is on (price not final)")
     if open_items:

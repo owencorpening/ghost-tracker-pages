@@ -228,7 +228,7 @@ class Refusals(Case):
             "draft": [None, "false", 0],
             "monthly_price_usd": [None, "3", "$3", True, 0, -3, 2.999, float("nan"), float("inf")],
             "yearly_price_usd": ["30", False, 0],
-            "free_emails_per_month": ["7", 0.5, 0, True, -1],
+            "free_emails_per_month": ["7", 0.5, 0.0, False, True, -1],
             "fair_use_emails_per_month": ["450", 1e3],
             "install_url": ["", "example.com", "http://example.com", "javascript:alert(1)", "https://", "https://a b"],
             "contact_email": ["", "help", "a@b@c", "@example.com", "Kim <kim@example.com>", ["a@b"]],
@@ -245,6 +245,11 @@ class Refusals(Case):
                 with self.subTest(key=key, value=value):
                     self.settings({**NULLS, key: value})
                     self.assertRefused(f'"{key}" must be ')
+
+    def test_no_free_tier_is_a_decision(self):
+        pages, undecided = self.build({**NULLS, "free_emails_per_month": 0})
+        self.assertNotIn("free emails a month", undecided)
+        self.assertNotIn("$0", pages["index.html"].text)
 
     def test_broken_json(self):
         self.settings('{"draft": true,\n "monthly_price_usd": }')
