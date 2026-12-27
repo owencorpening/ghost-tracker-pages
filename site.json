@@ -10,8 +10,8 @@
   "yearly_price_usd": null,
   "_yearly_price_usd": "Not decided. The web app has no yearly option yet, so keep null until it does.",
 
-  "free_emails_per_month": null,
-  "_free_emails_per_month": "Not decided. Must match the FREE_EMAILS_PER_MONTH Script Property (unset there = 0 = no free tier).",
+  "free_emails_per_month": 0,
+  "_free_emails_per_month": "Decided 2026-12-27: no free tier. Must match the FREE_EMAILS_PER_MONTH Script Property, which stays unset.",
 
   "fair_use_emails_per_month": null,
   "_fair_use_emails_per_month": "Not decided. Must match FAIR_USE_EMAILS_PER_MONTH (unset there = no cap). null shows 'no monthly limit'.",
