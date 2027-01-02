@@ -15,8 +15,8 @@ Public pages for Ghost Tracker, served by GitHub Pages from `main`:
 `index.html`, `privacy.html`, `terms.html` and `support.html` are generated. Edit the `src/*.template.html` files for wording or layout, and `site.json` for price, plan limits, install link, contact address, domain, operator name, the two effective dates, governing law and refund wording. Then:
 
 ```bash
-python3 build.py            # writes the four pages and lists what's still undecided
-python3 build.py --check    # writes nothing; fails if any of the four is out of step
+python3 build.py            # writes the four pages and lists what's still to fill in
+python3 build.py --check    # the same list, writes nothing; fails if any of the four is out of step
 python3 tests/test_build.py # tests the builder on a temporary copy
 ```
 
@@ -25,6 +25,17 @@ A setting that is missing, misspelt or of the wrong kind stops the build before 
 The privacy policy and the terms are also kept as plain text in `tests/wording/`, so a layout change can't alter what they say. If you change their wording on purpose, run `python3 tests/test_build.py --save-wording` and commit the result.
 
 `notifications`, `outlook_addin` and `gmail_extension` in `site.json` are `false` until each is published. Change one to `true` and build: its text appears on the privacy and help pages. The text is already in the templates, between `<!-- if NAME -->` (or `<!-- if not NAME -->`) and `<!-- end -->`. A store that asks for the privacy policy needs the switch on before you submit. Change `privacy_effective_date` at the same time.
+
+## Before Google's reviewers look
+
+1. `python3 build.py --check` lists the settings still to fill in, with an example of each. There are six: operator name, contact address, the two effective dates, governing law and refund wording.
+2. Fill them in in `site.json`, in quotes, and set `draft` to `false`.
+3. `python3 build.py`. While one of the six is `null` and `draft` is `false`, it stops, names it and writes nothing. It also stops at a date not written like `January 5, 2027`, an address that isn't one, a full stop after the governing law (the page adds it) or a refund note without one. A date already past is only pointed out.
+4. Look at `privacy.html` and `terms.html`, then commit `site.json` and the four pages.
+
+The privacy policy goes on "one person, not a company with staff" after the operator name, so it fits a person's name. For a business name, change that sentence too.
+
+## What the settings mean
 
 `null` in `site.json` means not decided: the sign-up page leaves that part out, and the privacy, terms and support pages show a highlighted placeholder. `0` for `free_emails_per_month` means decided: no free tier. `draft: true` shows a "not final" bar at the top. Keep the plan numbers in step with the web app's Script Properties (`FREE_EMAILS_PER_MONTH`, `FAIR_USE_EMAILS_PER_MONTH`, the Stripe Price).
 
