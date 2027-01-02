@@ -17,6 +17,7 @@ import html
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
 from string import Template
@@ -67,7 +68,11 @@ COUNT = (is_count, "a whole number above 0")
 COUNT_OR_NONE = (lambda v: is_count(v) or (v == 0 and type(v) is int), "a whole number, 0 or more")
 LINE = (is_line, "one line of text in quotes, with no space at either end")
 ADDRESS = (is_address, "an address that starts with https://")
+# Features that aren't out yet. Each turns on its own text on the privacy and help pages.
+SWITCHES = ("notifications", "outlook_addin", "gmail_extension")
+SWITCH = (lambda v: isinstance(v, bool), "true or false")
 SETTINGS = {
+    **dict.fromkeys(SWITCHES, SWITCH),
     "draft": (lambda v: isinstance(v, bool), "true or false"),
     "monthly_price_usd": PRICE,
     "yearly_price_usd": PRICE,
@@ -153,6 +158,39 @@ def todo(label):
     return f'<span class="todo">[{html.escape(label)} not set]</span>'
 
 
+def template(name, cfg):
+    """A page's template, with only the text for the features that are switched on.
+
+    A part starts with a line <!-- if NAME --> or <!-- if not NAME -->, and ends
+    with a line <!-- end -->. Those lines never reach the page.
+    """
+    file = f"src/{name}.template.html"
+    kept, part = [], None
+    with open(ROOT / file, encoding="utf-8", newline="") as f:
+        lines = f.read().splitlines(keepends=True)
+    for number, line in enumerate(lines, 1):
+        mark = re.fullmatch(r"\s*<!-- (?:(end)|if (not )?(\w+)) -->\s*", line)
+        where = f"{file}, line {number}"
+        if not mark:
+            if re.search(r"<!--\s*(if|end)\b", line):
+                raise BuildError(f"{where}: an if or end must be alone on its line, as <!-- if NAME --> or <!-- end -->.")
+            if part is None or part[0]:
+                kept.append(line)
+        elif mark[1]:
+            if part is None:
+                raise BuildError(f"{where}: this end has no if before it.")
+            part = None
+        elif part is not None:
+            raise BuildError(f"{where}: the if on line {part[1]} has no end.")
+        elif mark[3] not in SWITCHES:
+            raise BuildError(f'{where}: "{mark[3]}" isn\'t one of {", ".join(SWITCHES)}.')
+        else:
+            part = (cfg[mark[3]] != bool(mark[2]), number)
+    if part is not None:
+        raise BuildError(f"{file}: the if on line {part[1]} has no end.")
+    return Template("".join(kept))
+
+
 def render_privacy(cfg):
     e = html.escape
     contact = cfg.get("contact_email")
@@ -165,7 +203,7 @@ def render_privacy(cfg):
                  if site else "")
     draft_bar = ('\n  <div class="draft">Draft: this policy is not final.</div>'
                  if cfg.get("draft") else "")
-    tpl = Template((ROOT / "src" / "privacy.template.html").read_text())
+    tpl = template("privacy", cfg)
     return tpl.substitute(
         contact=contact_html,
         operator=e(operator) if operator else todo("operator name"),
@@ -204,7 +242,7 @@ def render_terms(cfg):
 
 
 def render_support(cfg):
-    tpl = Template((ROOT / "src" / "support.template.html").read_text())
+    tpl = template("support", cfg)
     return tpl.substitute(page_common(cfg, "support.html", "Draft: Ghost Tracker is not open to the public yet."),
                           loads_per_hour=int(cfg["loads_per_hour"]),
                           alerts_per_hour=int(cfg["alerts_per_hour"]))

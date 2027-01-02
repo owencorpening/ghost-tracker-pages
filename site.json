@@ -4,6 +4,15 @@
   "draft": true,
   "_draft": "true shows a 'Draft, not final' bar at the top of the page. Set false once the price and plan are settled.",
 
+  "notifications": false,
+  "_notifications": "Set true when notifications can be turned on (ghost-tracker docs/web-push.md, before its WORKER_URL step). Adds their text to privacy.html and support.html.",
+
+  "outlook_addin": false,
+  "_outlook_addin": "Set true when the Outlook add-in is published (ghost-tracker docs/outlook-addin.md). Adds its text to privacy.html and support.html.",
+
+  "gmail_extension": false,
+  "_gmail_extension": "Set true when the Gmail extension is published (ghost-tracker docs/gmail-extension.md). Adds its text to privacy.html and support.html.",
+
   "monthly_price_usd": 3,
   "_monthly_price_usd": "Working figure, not final. Must match the Stripe Price in STRIPE_MONTHLY_PRICE_ID.",
 

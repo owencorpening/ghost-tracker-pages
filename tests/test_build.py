@@ -38,7 +38,15 @@ SETTINGS = {
 }
 # Settings the pages need that aren't in the list above keep their value from site.json.
 COMMITTED = {k: v for k, v in json.loads((ROOT / "site.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
-NULLS = {**COMMITTED, **dict.fromkeys(SETTINGS), "draft": False, "monthly_price_usd": 3}
+# For each feature that may not be out yet: the sections its switch adds, and
+# text that only it puts on a page.
+SWITCHES = {
+    "notifications": {"privacy.html": ("notifications", "two keys that your browser makes"), "support.html": ("notifications", "Switch to notifications")},
+    "outlook_addin": {"privacy.html": ("outlook", "ReadWriteItem"), "support.html": ("outlook", "start a new email in Outlook")},
+    "gmail_extension": {"privacy.html": ("extension", "at most 3,000 conversations"), "support.html": ("extension", "✓✓ green")},
+}
+OFF, ON = dict.fromkeys(SWITCHES, False), dict.fromkeys(SWITCHES, True)
+NULLS = {**COMMITTED, **dict.fromkeys(SETTINGS), **OFF, "draft": False, "monthly_price_usd": 3}
 FILLED = {**NULLS, **{key: s[0] for key, s in SETTINGS.items()}}
 CANONICAL = {"index.html": "https://ghost.example/", **{p: f"https://ghost.example/{p}" for p in BUILT[1:]}}
 
@@ -200,6 +208,62 @@ class Settings(Case):
             self.assertEqual([(t, sorted(a)) for t, a in pages[name].tags], [(t, sorted(a)) for t, a in plain[name].tags], name)
 
 
+class Switches(Case):
+    def assertShown(self, pages, on):
+        for key, places in SWITCHES.items():
+            for name, (section, text) in places.items():
+                with self.subTest(key, page=name, on=sorted(on)):
+                    self.assertEqual(section in pages[name].ids, key in on)
+                    self.assertEqual(text in pages[name].text, key in on)
+        for name, page in pages.items():
+            self.assertNotRegex(page.source, r"<!--\s*(if|end)\b", name)
+
+    def test_each_alone_all_and_none(self):
+        for on in [(), *((key,) for key in SWITCHES), tuple(SWITCHES)]:
+            self.assertShown(self.build({**FILLED, **OFF, **dict.fromkeys(on, True)})[0], on)
+
+    def test_all_off_is_the_page_without_any_of_the_new_text(self):
+        """Merging publishes the site, so a switch that is off may not change a byte."""
+        self.build({**COMMITTED, **OFF})
+        off = {name: (self.dir / name).read_bytes() for name in BUILT}
+        for name in BUILT:
+            file = self.dir / f"src/{name.replace('.html', '.template.html')}"
+            text = file.read_bytes().decode("utf-8")
+            text = re.sub(r"<!-- if \w+ -->\n.*?<!-- end -->\n", "", text, flags=re.S)
+            file.write_bytes(re.sub(r"<!-- (if not \w+|end) -->\n", "", text).encode("utf-8"))
+        self.build({**COMMITTED, **ON})  # nothing is left for a switch to add
+        self.assertEqual({name: (self.dir / name).read_bytes() for name in BUILT}, off)
+
+    def test_only_the_privacy_and_help_pages_change(self):
+        off, on = self.build(NULLS)[0], self.build({**NULLS, **ON})[0]
+        self.assertEqual([name for name in BUILT if off[name].source != on[name].source], ["privacy.html", "support.html"])
+
+    def test_the_new_text_has_no_placeholder_and_no_repeated_id(self):
+        for cfg in (ON, *({key: True} for key in SWITCHES)):
+            pages, listed = self.build({**FILLED, **cfg})
+            self.assertEqual(listed, [])
+            for name, page in pages.items():
+                self.assertEqual(page.todos, [], name)
+                self.assertNotRegex(page.text, r"(?i)not set\]|\bTODO\b|\bTBD\b|\{\{|lorem", name)
+                ids = [a["id"] for _, a in page.tags if a.get("id")]
+                self.assertEqual(len(ids), len(set(ids)), name)
+
+    def test_tags_are_closed_in_every_mix(self):
+        """A part that starts inside one element and ends in another would only show when switched."""
+        for number in range(2 ** len(SWITCHES)):
+            cfg = {key: bool(number >> i & 1) for i, key in enumerate(SWITCHES)}
+            for name, page in self.build({**FILLED, **cfg})[0].items():
+                for tag in ("section", "ul", "ol", "li", "table", "tr", "th", "td", "p", "h2", "strong", "a", "code"):
+                    opened = sum(t == tag for t, _ in page.tags)
+                    self.assertEqual(opened, page.source.count(f"</{tag}>"), f"{tag} in {name}, {cfg}")
+
+    def test_the_alert_settings_link_has_one_name(self):
+        for on, name in ((False, "Instant alerts or one daily summary"), (True, "Instant alerts, notifications or one daily summary")):
+            text = self.build({**NULLS, "notifications": on})[0]["support.html"].text
+            self.assertIn(f'use the "{name}" link', text)
+            self.assertEqual("Instant alerts or one daily summary" in text, not on)
+
+
 class Refusals(Case):
     def assertRefused(self, *said, args=()):
         before = self.files()
@@ -226,6 +290,7 @@ class Refusals(Case):
     def test_wrong_type(self):
         wrong = {
             "draft": [None, "false", 0],
+            **{key: [None, "true", 1, "2027-01-05"] for key in SWITCHES},
             "monthly_price_usd": [None, "3", "$3", True, 0, -3, 2.999, float("nan"), float("inf")],
             "yearly_price_usd": ["30", False, 0],
             "free_emails_per_month": ["7", 0.5, 0.0, False, True, -1],
@@ -239,7 +304,7 @@ class Refusals(Case):
             "governing_law": ["  "],
             "refund_note": [True, "Two\nlines"],
         }
-        self.assertEqual(set(wrong), {"draft", "monthly_price_usd", *SETTINGS})
+        self.assertEqual(set(wrong), {"draft", "monthly_price_usd", *SETTINGS, *SWITCHES})
         for key, values in wrong.items():
             for value in values:
                 with self.subTest(key=key, value=value):
@@ -275,6 +340,21 @@ class Refusals(Case):
         self.assertRefused("src/support.template.html uses $prize")
         file.write_text(kept + "costs $5", encoding="utf-8")
         self.assertRefused("src/support.template.html: Invalid placeholder", "as $$")
+
+    def test_broken_parts(self):
+        file = self.dir / "src/privacy.template.html"
+        kept = file.read_text(encoding="utf-8")
+        for added, said in (
+            ("<!-- if notification -->\nx\n<!-- end -->\n", '"notification" isn\'t one of notifications'),
+            ("<!-- if notifications -->\nx\n", "has no end"),
+            ("<!-- if notifications -->\n<!-- if outlook_addin -->\n<!-- end -->\n", "has no end"),
+            ("<!-- end -->\n", "has no if before it"),
+            ("x <!-- if notifications -->\n", "must be alone on its line"),
+            ("<!-- if notifications and outlook_addin -->\n", "must be alone on its line"),
+        ):
+            with self.subTest(added):
+                file.write_text(kept + added, encoding="utf-8")
+                self.assertRefused("src/privacy.template.html", said)
 
     def test_a_page_that_cannot_be_written_leaves_the_others_as_they_were(self):
         self.settings(FILLED)
@@ -331,6 +411,8 @@ class Pages(Case):
             "committed": {n: Page((ROOT / n).read_text(encoding="utf-8")) for n in BUILT},
             "null": self.build(NULLS)[0],
             "filled": self.build(FILLED)[0],
+            "every feature on": self.build({**FILLED, **ON})[0],
+            **{f"{key} on": self.build({**FILLED, key: True})[0] for key in SWITCHES},
         }
         for which, built in sets.items():
             pages = {**built, **by_hand}
