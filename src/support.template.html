@@ -84,7 +84,7 @@
       <ol class="steps">
         <li>Install the add-on, then open Gmail and click <strong>Compose</strong>.</li>
         <li>Click the Ghost Tracker icon at the bottom of the compose window. If you don't see it, look in the <strong>More options</strong> menu there.</li>
-        <li>The first time, open <strong>Your alerts</strong> and click <strong>Turn on alerts</strong>. We email you a link; click it to confirm the address is yours.</li>
+        <li>The first time, open <strong>Your alerts</strong> and click <strong>Turn on alerts</strong>. We email you a link; click it to confirm the address is yours. Then click <strong>Monthly plan</strong>: opens are only recorded while you're on it.</li>
         <li>For each email you want to track, type a label, such as <code>Inv_Acme_001</code>, and click <strong>Insert tracking pixel</strong>. Then send the email as usual.</li>
       </ol>
       <p><strong>Need to know who opened it?</strong> Send each person their own email, with their name in the label, such as <code>Acme_001_Ana</code>. When one email goes to several people, they all get the same image, so an alert can't say which of them it was.</p>
@@ -147,7 +147,7 @@
         <li><strong>Alerts are off:</strong> if you never clicked the confirmation link, or used a "Turn off alerts" link, click <strong>Turn on alerts</strong> in the add-on again.</li>
         <li><strong>Check Trash, Spam and filters:</strong> alerts come from Gmail, and a filter can move them.</li>
         <li><strong>The reader's mail app blocks images:</strong> many do until the reader allows them, and then nothing loads.</li>
-        <li><strong>Several opens close together:</strong> each email gives at most one alert in any 30 minutes.</li>
+        <li><strong>Several opens close together:</strong> opens of one email give at most one alert in any 30 minutes. Loads that look automatic, and link clicks, are counted separately.</li>
         <li><strong>A busy hour:</strong> each account gets at most $loads_per_hour loads and clicks recorded an hour; ones past that aren't recorded and send no alert. After $alerts_per_hour alerts in an hour, the rest of that hour's alerts come together in one email.</li>
         <li><strong>A late alert:</strong> when we reach our email provider's daily limit, alerts are saved and sent when it resets, usually within a day. A late alert says so and shows when the load really happened.</li>
 <!-- if not notifications -->
@@ -156,8 +156,8 @@
 <!-- if notifications -->
         <li><strong>Daily summary:</strong> if you chose one, or notifications, loads come in one email a day, after 8 AM US Central time. With notifications, you get both.</li>
 <!-- end -->
-        <li><strong>While you're writing:</strong> Gmail loads the image once as you insert it. Ghost Tracker ignores that load, so it sends no alert for it. Opening your own Sent copy later does count as an open in Gmail.</li>
-        <li><strong>Your plan isn't active:</strong> if your monthly plan ends or a payment fails, new opens aren't recorded and send no alert. Ghost Tracker doesn't email you about it. Only emails that already had an open recorded that month keep sending alerts until the month ends. To start again, click <strong>Monthly plan</strong> in the add-on.</li>
+        <li><strong>While you're writing:</strong> Gmail loads the image as you insert it. Ghost Tracker ignores Gmail's loads in the first 2 minutes, so they send no alert. Opening the draft again later can count as an open. Opening your own Sent copy later does count as an open in Gmail.</li>
+        <li><strong>Your plan isn't active:</strong> if you haven't started the monthly plan, or it ends, or a payment fails, new opens aren't recorded and send no alert. Ghost Tracker doesn't email you about it. Only emails that already had an open recorded that month keep sending alerts until the month ends. To start it, click <strong>Monthly plan</strong> in the add-on. If a payment failed, update your card from the "Manage your plan" link in any alert email.</li>
       </ul>
     </section>
 
