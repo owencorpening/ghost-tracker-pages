@@ -6,9 +6,11 @@
 Python's standard library only. Every build runs on a temporary copy, so the
 pages in the repo are never written.
 """
+import html
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -87,6 +89,16 @@ class Page(HTMLParser):
 
     def canonical(self):
         return [a["href"] for t, a in self.tags if t == "link" and a.get("rel") == "canonical"]
+
+
+LEGAL = ("privacy", "terms")
+
+
+def wording(name):
+    """Everything a template's body says, one line of the template a line."""
+    source = (ROOT / "src" / f"{name}.template.html").read_text(encoding="utf-8")
+    lines = "".join(Page(source[source.index("<body>"):]).parts).splitlines()
+    return "".join(" ".join(line.split()) + "\n" for line in lines if line.strip())
 
 
 class Case(unittest.TestCase):
@@ -459,6 +471,63 @@ class Pages(Case):
 
         self.check_each(check)
 
+    def test_each_page_has_its_own_title_description_and_share_picture(self):
+        seen = {"title": [], "description": [], "picture": []}
+
+        def check(name, page, _pages):
+            meta = {a.get("property") or a.get("name"): a.get("content") for t, a in page.tags if t == "meta"}
+            title = re.search(r"<title>(.+?)</title>", page.source)[1]
+            self.assertEqual(html.unescape(title), meta["og:title"])
+            self.assertEqual(meta["description"], meta["og:description"])
+            site, _, picture = meta["og:image"].partition("/assets/")
+            self.assertTrue(site.startswith("https://"), site)
+            self.assertEqual(meta["og:url"], f"{site}/{'' if name == 'index.html' else name}")
+            size = struct.unpack(">II", (ROOT / "assets" / picture).read_bytes()[16:24])
+            self.assertEqual(size, (1200, 630), picture)
+            if page.source == (ROOT / name).read_text(encoding="utf-8"):
+                for kind, value in (("title", title), ("description", meta["description"]), ("picture", picture)):
+                    seen[kind].append((name, value))
+
+        self.check_each(check)
+        for kind, found in seen.items():
+            own = {name: value for name, value in found if kind != "picture" or name in BUILT}
+            self.assertGreaterEqual(len(own), len(BUILT), kind)
+            self.assertEqual(len(set(own.values())), len(own), f"two pages share a {kind}")
+
+    def test_what_a_screen_reader_and_the_keyboard_need(self):
+        def check(_name, page, _pages):
+            tags = [t for t, _ in page.tags]
+            self.assertEqual(dict(page.tags[0][1]), {"lang": "en"})
+            self.assertEqual((tags.count("main"), tags.count("h1")), (1, 1))
+            levels = [int(t[1]) for t in tags if re.fullmatch("h[1-6]", t)]
+            self.assertEqual(levels[0], 1)
+            for above, below in zip(levels, levels[1:]):
+                self.assertLessEqual(below, above + 1, "a heading level is skipped")
+            self.assertFalse([a for t, a in page.tags if t == "th" and a.get("scope") != "row"])
+            css = " ".join(page.css)
+            self.assertIn(":focus-visible { outline: 3px", css)
+            self.assertNotIn("nowrap", css)
+            # Text in px ignores the reader's text size.
+            self.assertEqual(re.findall(r"font(?:-size)?:[^;}]*\dpx[^;}]*", css), [])
+
+        self.check_each(check)
+
+
+class Wording(unittest.TestCase):
+    """The privacy policy and the terms, word for word. tests/wording/ holds
+    what they say, with every switch's text in it, so a change to the layout
+    can't change them by accident. If you mean to change what they say, change
+    the effective date too, and run: python3 tests/test_build.py --save-wording"""
+
+    def test_the_policy_and_the_terms_say_what_they_said(self):
+        for name in LEGAL:
+            saved = (ROOT / "tests" / "wording" / f"{name}.txt").read_text(encoding="utf-8")
+            self.assertEqual(wording(name).split("\n"), saved.split("\n"), Wording.__doc__)
+
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--save-wording"]:
+        for legal in LEGAL:
+            (ROOT / "tests" / "wording" / f"{legal}.txt").write_text(wording(legal), encoding="utf-8")
+    else:
+        unittest.main()

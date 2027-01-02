@@ -201,7 +201,7 @@ def render_privacy(cfg):
     site = cfg.get("site_url")
     canonical = (f'\n  <link rel="canonical" href="{e(site.rstrip("/") + "/privacy.html", quote=True)}">'
                  if site else "")
-    draft_bar = ('\n  <div class="draft">Draft: this policy is not final.</div>'
+    draft_bar = ('\n  <aside class="draft" aria-label="Draft">Draft: this policy is not final.</aside>'
                  if cfg.get("draft") else "")
     tpl = template("privacy", cfg)
     return tpl.substitute(
@@ -221,7 +221,7 @@ def page_common(cfg, filename, draft_text):
                     if contact else todo("contact address")),
         "canonical": (f'\n  <link rel="canonical" href="{e(site.rstrip("/") + "/" + filename, quote=True)}">'
                       if site else ""),
-        "draft_bar": (f'\n  <div class="draft">{e(draft_text)}</div>' if cfg.get("draft") else ""),
+        "draft_bar": (f'\n  <aside class="draft" aria-label="Draft">{e(draft_text)}</aside>' if cfg.get("draft") else ""),
     }
 
 
@@ -304,7 +304,7 @@ def render(cfg):
     site = cfg.get("site_url")
     canonical = (f'\n  <link rel="canonical" href="{e(site, quote=True)}">' if site else "")
 
-    draft_bar = ('\n  <div class="draft">Draft: the price and plan on this page are not final.</div>'
+    draft_bar = ('\n  <aside class="draft" aria-label="Draft">Draft: the price and plan on this page are not final.</aside>'
                  if cfg.get("draft") else "")
 
     tpl = Template((ROOT / "src" / "index.template.html").read_text())
@@ -313,6 +313,28 @@ def render(cfg):
         free_block=free_block, cta=cta, cta_note=e(cta_note),
         contact_line=contact_line, canonical=canonical, draft_bar=draft_bar,
     )
+
+
+# Where the site is until site_url is set. Share tags need whole addresses.
+PAGES_URL = "https://owencorpening.github.io/ghost-tracker-pages"
+
+
+def add_share_tags(name, page, cfg):
+    """What a chat or a social site shows for a link to this page, from the page's own title and description."""
+    title = re.search(r"<title>(.*?)</title>", page)
+    about = re.search(r'<meta name="description" content="(.*?)">', page)
+    if not title or not about:
+        raise BuildError(f"src/{name}.template.html needs a title and a description.")
+    site = html.escape((cfg.get("site_url") or PAGES_URL).rstrip("/"), quote=True)
+    name_of_page = "" if name == "index" else f"{name}.html"
+    tags = [("property", "og:type", "website"), ("property", "og:site_name", "Ghost Tracker"),
+            ("property", "og:title", title[1]), ("property", "og:description", about[1]),
+            ("property", "og:url", f"{site}/{name_of_page}"),
+            ("property", "og:image", f"{site}/assets/share-{name}.png"),
+            ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
+            ("property", "og:image:alt", title[1]), ("name", "twitter:card", "summary_large_image")]
+    lines = "".join(f'\n  <meta {kind}="{key}" content="{value}">' for kind, key, value in tags)
+    return page[:about.end()] + lines + page[about.end():]
 
 
 def write_all(pages):
@@ -343,7 +365,7 @@ def build(check):
     pages = {}
     for name, make in (("index", render), ("privacy", render_privacy), ("terms", render_terms), ("support", render_support)):
         try:
-            pages[f"{name}.html"] = make(cfg)
+            pages[f"{name}.html"] = add_share_tags(name, make(cfg), cfg)
         except KeyError as e:
             raise BuildError(f"src/{name}.template.html uses ${e.args[0]}, which build.py doesn't fill in.") from None
         except ValueError as e:

@@ -4,6 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>All set — Ghost Tracker</title>
+  <meta name="description" content="Your Ghost Tracker plan has started. What happens next.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ghost Tracker">
+  <meta property="og:title" content="All set — Ghost Tracker">
+  <meta property="og:description" content="Your Ghost Tracker plan has started. What happens next.">
+  <meta property="og:url" content="https://owencorpening.github.io/ghost-tracker-pages/success.html">
+  <meta property="og:image" content="https://owencorpening.github.io/ghost-tracker-pages/assets/share-index.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ghost Tracker: know when your email is opened, honestly">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234B3F72'/%3E%3Crect x='19' y='5' width='8' height='8' rx='1.5' fill='%23D9A93A'/%3E%3C/svg%3E">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -23,14 +35,15 @@
       text-align: center;
     }
     .box {
-      padding: 2.5rem;
+      padding: clamp(16px, 6vw, 2.5rem);
+      overflow-wrap: break-word;
       background: #2d2e31;
       border-radius: 12px;
       border: 1px solid #3c4043;
       box-shadow: 0 10px 30px rgba(0,0,0,.5);
     }
     .icon { font-size: 3.5rem; margin-bottom: 1rem; }
-    h1 { color: #8ab4f8; margin: 0 0 0.5rem; font-size: 1.8rem; }
+    h1 { color: #8ab4f8; margin: 0 0 0.5rem; font-size: min(1.8rem, 13vw); }
     p { color: #9aa0a6; margin: 0.5rem 0; line-height: 1.6; }
     .cta {
       display: inline-block;
@@ -44,17 +57,18 @@
       transition: opacity 0.15s;
     }
     .cta:hover { opacity: 0.9; }
+    .cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <main class="container">
     <div class="box">
-      <div class="icon">✅</div>
+      <div class="icon" aria-hidden="true">✅</div>
       <h1>You're all set</h1>
       <p>Thank you. Stripe has confirmed your plan.</p>
       <p>Alerts go to the Gmail address you signed up with. Use the Ghost Tracker button in Gmail's compose window to track an email.</p>
       <a href="./" class="cta">Back to Ghost Tracker</a>
     </div>
-  </div>
+  </main>
 </body>
 </html>

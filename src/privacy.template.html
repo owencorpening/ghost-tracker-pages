@@ -19,10 +19,11 @@
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--ink);
-           font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+           overflow-wrap: break-word;
+           font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
     .draft { background: var(--brass); color: #1E2226; text-align: center;
-             font-size: 14px; font-weight: 600; padding: 6px 12px; }
+             font-size: .875rem; font-weight: 600; padding: 6px 12px; }
     header { padding: 56px 0 32px; }
     .mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700;
             letter-spacing: .02em; color: var(--accent); }
@@ -30,35 +31,42 @@
               position: relative; display: inline-block; }
     .mark i::after { content: ""; position: absolute; right: 3px; top: 3px; width: 7px;
                      height: 7px; border-radius: 1.5px; background: var(--brass); }
-    h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 18px 0 14px; }
-    h2 { font-size: 26px; margin: 0 0 14px; }
-    h3 { font-size: 19px; margin: 0 0 6px; }
-    .lede { font-size: 19px; color: var(--muted); max-width: 36em; margin: 0; }
+    h1 { font-size: clamp(1.875rem, 5vw, 2.75rem); line-height: 1.15; margin: 18px 0 14px; }
+    h2 { font-size: 1.625rem; margin: 0 0 14px; }
+    h3 { font-size: 1.1875rem; margin: 0 0 6px; }
+    .lede { font-size: 1.1875rem; color: var(--muted); max-width: 36em; margin: 0; }
     section { padding: 36px 0; border-top: 1px solid var(--line); }
     .button { display: inline-block; margin-top: 26px; padding: 13px 26px; border-radius: 8px;
               background: var(--violet); color: #fff; font-weight: 600; text-decoration: none; }
     .button:hover { background: var(--violet-deep); }
     .button.disabled { background: transparent; color: var(--muted); border: 1px dashed var(--muted);
                        cursor: default; }
-    .small { font-size: 14px; color: var(--muted); }
+    .small { font-size: .875rem; color: var(--muted); }
     ol.steps { padding-left: 1.3em; }
     ol.steps li { margin: 0 0 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 1rem; }
     th, td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0;
              border-bottom: 1px solid var(--line); }
-    th { font-weight: 600; white-space: nowrap; }
-    .plans { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    th { font-weight: 600; width: 32%; }
+    /* No room for two columns: each heading goes above its text. In em, so large text gets this too. */
+    @media (max-width: 40em) {
+      table, tbody, tr, th, td { display: block; width: auto; }
+      th { border-bottom: 0; padding: 12px 0 0; }
+      td { padding: 2px 0 12px; }
+    }
+    .plans { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
     .plan { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
-    .price { font-size: 32px; font-weight: 700; margin: 4px 0 8px; }
-    .price span { font-size: 16px; font-weight: 400; color: var(--muted); }
+    .price { font-size: 2rem; font-weight: 700; margin: 4px 0 8px; }
+    .price span { font-size: 1rem; font-weight: 400; color: var(--muted); }
     .plan ul { padding-left: 1.1em; margin: 8px 0 0; }
-    footer { padding: 28px 0 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    footer { padding: 28px 0 48px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
     a { color: var(--accent); }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
     .todo { background: var(--brass); color: #1E2226; padding: 0 4px; border-radius: 3px; font-weight: 600; }
     main h2 { margin-top: 8px; }
     main ul { padding-left: 1.2em; }
     main li { margin: 0 0 8px; }
-    .back { font-size: 15px; }
+    .back { font-size: .9375rem; }
   </style>
 </head>
 <body>$draft_bar
@@ -100,11 +108,11 @@
       <h2>What the Gmail add-on can access</h2>
       <p>When you install the add-on, Google asks you to allow five permissions. This is what each one is for:</p>
       <table>
-        <tr><th>Run as a Gmail add-on</th><td>Lets the Ghost Tracker button appear in Gmail's compose window. Google's name for it: <code>gmail.addons.execute</code>.</td></tr>
-        <tr><th>Change the draft you're writing</th><td>Lets the add-on put a tracking image, or a link you asked for, into the email you have open, and only when you click <strong>Insert tracking pixel</strong> or <strong>Insert tracked link</strong>. The add-on is set up with no access to the draft's contents, so it can't read what you've written, who it's to, or anything else in your mailbox. Google's name: <code>gmail.addons.current.action.compose</code>.</td></tr>
-        <tr><th>See your email address</th><td>Lets the add-on work out your Ghost Tracker account and show you where alerts go. Google's name: <code>userinfo.email</code>.</td></tr>
-        <tr><th>Confirm who you are</th><td>Used only if you turn on reminders or click <strong>Show my tracked emails</strong>. Lets Google confirm to the Ghost Tracker server that it's really you asking, so nobody else can see your list. Google's name: <code>openid</code>.</td></tr>
-        <tr><th>Connect to an external service</th><td>Used only if you turn on reminders or click <strong>Show my tracked emails</strong>. Lets the add-on ask the Ghost Tracker server which of your tracked emails have no open recorded, or how your latest tracked emails are doing. Google's name: <code>script.external_request</code>.</td></tr>
+        <tr><th scope="row">Run as a Gmail add-on</th><td>Lets the Ghost Tracker button appear in Gmail's compose window. Google's name for it: <code>gmail.addons.execute</code>.</td></tr>
+        <tr><th scope="row">Change the draft you're writing</th><td>Lets the add-on put a tracking image, or a link you asked for, into the email you have open, and only when you click <strong>Insert tracking pixel</strong> or <strong>Insert tracked link</strong>. The add-on is set up with no access to the draft's contents, so it can't read what you've written, who it's to, or anything else in your mailbox. Google's name: <code>gmail.addons.current.action.compose</code>.</td></tr>
+        <tr><th scope="row">See your email address</th><td>Lets the add-on work out your Ghost Tracker account and show you where alerts go. Google's name: <code>userinfo.email</code>.</td></tr>
+        <tr><th scope="row">Confirm who you are</th><td>Used only if you turn on reminders or click <strong>Show my tracked emails</strong>. Lets Google confirm to the Ghost Tracker server that it's really you asking, so nobody else can see your list. Google's name: <code>openid</code>.</td></tr>
+        <tr><th scope="row">Connect to an external service</th><td>Used only if you turn on reminders or click <strong>Show my tracked emails</strong>. Lets the add-on ask the Ghost Tracker server which of your tracked emails have no open recorded, or how your latest tracked emails are doing. Google's name: <code>script.external_request</code>.</td></tr>
       </table>
       <p>From those permissions, the add-on uses exactly two things: your email address, and the label you type. Your email address goes to the Ghost Tracker server only when you click <strong>Turn on alerts</strong> or <strong>Monthly plan</strong>, or, if you turn on reminders, each time you open the Ghost Tracker panel, or when you click <strong>Show my tracked emails</strong>. Then it goes inside a short-lived sign-in token from Google, which the server has Google check and doesn't keep. The token also holds your Google account's ID number, which we don't use or keep. The label goes into the tracking image's address, or a tracked link's, together with a short account code made from your email address.</p>
       <p><strong>Your tracked emails in Gmail:</strong> when you click <strong>Show my tracked emails</strong> in the add-on, it checks with Ghost Tracker using your Google sign-in and shows your latest tracked emails there. It doesn't read your messages.</p>
@@ -126,8 +134,8 @@
       <h2>What the Gmail extension can access</h2>
       <p>The extension is for Gmail in a desktop browser. It leaves out your own views of your tracked emails, and shows ticks in Gmail's message list. You install it separately from the add-on. Your browser asks you to allow two things:</p>
       <table>
-        <tr><th>Gmail's page</th><td>So that it can find your own Ghost Tracker images, the conversations they're in, the rows of your message list and Gmail's "Message sent" note. This happens inside your browser. To do this it has access to the whole page, including your emails; it uses only the parts named here. It changes the page in two ways: it takes out your own tracking images, and draws the ticks.</td></tr>
-        <tr><th>The Ghost Tracker server</th><td>Two Google addresses, <code>script.google.com</code> and <code>script.googleusercontent.com</code>, where the server runs.</td></tr>
+        <tr><th scope="row">Gmail's page</th><td>So that it can find your own Ghost Tracker images, the conversations they're in, the rows of your message list and Gmail's "Message sent" note. This happens inside your browser. To do this it has access to the whole page, including your emails; it uses only the parts named here. It changes the page in two ways: it takes out your own tracking images, and draws the ticks.</td></tr>
+        <tr><th scope="row">The Ghost Tracker server</th><td>Two Google addresses, <code>script.google.com</code> and <code>script.googleusercontent.com</code>, where the server runs.</td></tr>
       </table>
       <p><strong>What it sends us:</strong> the private code from your tracked-emails link, and the labels of your own tracked emails with your account code. It sends the code when you connect it, and both when you look at one of those emails, so that the load is marked as yours, and when your message list shows them, to get their ticks. It never sends an email's text, subject or addresses.</p>
       <p><strong>What stays in your browser:</strong> that private code, your account code, your two settings, and a list of which Gmail conversation holds which tracked email. The list holds Gmail's conversation numbers and your labels, for at most 3,000 conversations; the oldest go first.</p>
@@ -150,26 +158,26 @@
       <h2>What we keep about you</h2>
       <table>
 <!-- if not notifications -->
-        <tr><th>Your account</th><td>Your email address, a short account code made from it, whether alerts are on, whether you chose instant alerts or a daily summary, a private code used in your alert links, when the account was created and last changed, and old prepaid credits if you bought any.</td></tr>
+        <tr><th scope="row">Your account</th><td>Your email address, a short account code made from it, whether alerts are on, whether you chose instant alerts or a daily summary, a private code used in your alert links, when the account was created and last changed, and old prepaid credits if you bought any.</td></tr>
 <!-- end -->
 <!-- if notifications -->
-        <tr><th>Your account</th><td>Your email address, a short account code made from it, whether alerts are on, whether you chose instant alerts, notifications or a daily summary, a private code used in your alert links, when the account was created and last changed, and old prepaid credits if you bought any.</td></tr>
+        <tr><th scope="row">Your account</th><td>Your email address, a short account code made from it, whether alerts are on, whether you chose instant alerts, notifications or a daily summary, a private code used in your alert links, when the account was created and last changed, and old prepaid credits if you bought any.</td></tr>
 <!-- end -->
-        <tr><th>Your plan</th><td>If you subscribe: your Stripe customer ID, subscription ID and whether the subscription is active, plus a record of each payment (your email, the amount, Stripe's payment ID and the date). Your card details go straight to Stripe and never reach us.</td></tr>
-        <tr><th>Phone number</th><td>The current sign-up doesn't ask for one. An earlier test form did. If you gave one there, it's kept with your account and not used.</td></tr>
-        <tr><th>Your tracked emails</th><td>Each label you type, each load of its tracking image and each click of its tracked links (see the next section).</td></tr>
+        <tr><th scope="row">Your plan</th><td>If you subscribe: your Stripe customer ID, subscription ID and whether the subscription is active, plus a record of each payment (your email, the amount, Stripe's payment ID and the date). Your card details go straight to Stripe and never reach us.</td></tr>
+        <tr><th scope="row">Phone number</th><td>The current sign-up doesn't ask for one. An earlier test form did. If you gave one there, it's kept with your account and not used.</td></tr>
+        <tr><th scope="row">Your tracked emails</th><td>Each label you type, each load of its tracking image and each click of its tracked links (see the next section).</td></tr>
 <!-- if not notifications -->
-        <tr><th>Alerts waiting to be sent</th><td>If an alert can't go out right away, or you chose a daily summary, a copy of that load's time, label and kind of service is kept until it's sent, and deleted about 30 days later.</td></tr>
+        <tr><th scope="row">Alerts waiting to be sent</th><td>If an alert can't go out right away, or you chose a daily summary, a copy of that load's time, label and kind of service is kept until it's sent, and deleted about 30 days later.</td></tr>
 <!-- end -->
 <!-- if notifications -->
-        <tr><th>Alerts waiting to be sent</th><td>If an alert can't go out right away, or you chose notifications or a daily summary, a copy of that load's time, label and kind of service is kept until it's sent, and deleted about 30 days later.</td></tr>
-        <tr><th>Your devices</th><td>Only if you turned on notifications: see <a href="#notifications">above</a>.</td></tr>
+        <tr><th scope="row">Alerts waiting to be sent</th><td>If an alert can't go out right away, or you chose notifications or a daily summary, a copy of that load's time, label and kind of service is kept until it's sent, and deleted about 30 days later.</td></tr>
+        <tr><th scope="row">Your devices</th><td>Only if you turned on notifications: see <a href="#notifications" aria-label="above, If you turn on notifications">above</a>.</td></tr>
 <!-- end -->
-        <tr><th>Short-lived counters</th><td>To stop abuse, the server briefly remembers a scrambled form of each label and how many loads and alerts each account had in the past hour. These expire within an hour.</td></tr>
+        <tr><th scope="row">Short-lived counters</th><td>To stop abuse, the server briefly remembers a scrambled form of each label and how many loads and alerts each account had in the past hour. These expire within an hour.</td></tr>
 <!-- if gmail_extension -->
-        <tr><th>The extension's requests</th><td>How many the Gmail extension made for your account in the past hour. This count expires within an hour.</td></tr>
+        <tr><th scope="row">The extension's requests</th><td>How many the Gmail extension made for your account in the past hour. This count expires within an hour.</td></tr>
 <!-- end -->
-        <tr><th>Your own opens and reminders</th><td>When you put a tracking image in a draft, which loads you marked as your own, and whether a reminder about an email was shown. Your choice of reminder time stays in the add-on's own settings in your Google account.</td></tr>
+        <tr><th scope="row">Your own opens and reminders</th><td>When you put a tracking image in a draft, which loads you marked as your own, and whether a reminder about an email was shown. Your choice of reminder time stays in the add-on's own settings in your Google account.</td></tr>
       </table>
       <p>We use this only to send you alerts, run your plan, answer your questions, and stop abuse. We also count accounts and loads for our own dashboard; those counts have no email addresses, labels or account codes in them.</p>
     </section>
@@ -194,15 +202,15 @@
       <h2>Who else handles the data</h2>
       <p>Ghost Tracker runs on other companies' services. Each handles data only to provide that service:</p>
       <table>
-        <tr><th>Google</th><td>The add-on runs in Gmail. The server runs on Google Apps Script, your account and load records are kept in a Google Sheet, and alert emails are sent through Gmail from the operator's Google account.</td></tr>
-        <tr><th>Cloudflare</th><td>Serves the tracking image. Like any web server, it sees the IP address and device details of whatever loads the image. Ghost Tracker uses those only to label the load, and writes a short diagnostic line (label, network, software identifier) to Cloudflare's logs, which Cloudflare keeps for a short time. Payment notices from Stripe also pass through Cloudflare on their way to the server.</td></tr>
+        <tr><th scope="row">Google</th><td>The add-on runs in Gmail. The server runs on Google Apps Script, your account and load records are kept in a Google Sheet, and alert emails are sent through Gmail from the operator's Google account.</td></tr>
+        <tr><th scope="row">Cloudflare</th><td>Serves the tracking image. Like any web server, it sees the IP address and device details of whatever loads the image. Ghost Tracker uses those only to label the load, and writes a short diagnostic line (label, network, software identifier) to Cloudflare's logs, which Cloudflare keeps for a short time. Payment notices from Stripe also pass through Cloudflare on their way to the server.</td></tr>
 <!-- if notifications -->
-        <tr><th>Your browser's maker</th><td>Only if you turned on notifications: Google, Apple, Mozilla or Microsoft delivers them, encrypted. Cloudflare serves the Notifications page and passes each notification on. It sees the label while it encrypts it, and doesn't keep it.</td></tr>
+        <tr><th scope="row">Your browser's maker</th><td>Only if you turned on notifications: Google, Apple, Mozilla or Microsoft delivers them, encrypted. Cloudflare serves the Notifications page and passes each notification on. It sees the label while it encrypts it, and doesn't keep it.</td></tr>
 <!-- end -->
 <!-- if outlook_addin -->
-        <tr><th>Microsoft</th><td>The Outlook add-in runs in Outlook, and loads Microsoft's script for add-ins.</td></tr>
+        <tr><th scope="row">Microsoft</th><td>The Outlook add-in runs in Outlook, and loads Microsoft's script for add-ins.</td></tr>
 <!-- end -->
-        <tr><th>Stripe</th><td>Takes payments and runs subscriptions. Stripe receives your email address and your payment details under <a href="https://stripe.com/privacy">its own privacy policy</a>.</td></tr>
+        <tr><th scope="row">Stripe</th><td>Takes payments and runs subscriptions. Stripe receives your email address and your payment details under <a href="https://stripe.com/privacy" aria-label="its own privacy policy, Stripe">its own privacy policy</a>.</td></tr>
       </table>
       <p>We don't sell or rent data to anyone, and don't share it for advertising. We'd disclose data only if the law required it, to protect Ghost Tracker or its users from fraud or abuse, or, with notice to you first, if Ghost Tracker were taken over by someone else.</p>
       <p>The operator can open the Sheet and sees the alert emails in the sending account's Sent mail. They look at that data only to run and fix the service, answer you, or stop abuse.</p>
