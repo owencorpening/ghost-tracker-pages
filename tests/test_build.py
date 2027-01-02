@@ -6,6 +6,7 @@
 Python's standard library only. Every build runs on a temporary copy, so the
 pages in the repo are never written.
 """
+import datetime
 import html
 import json
 import re
@@ -22,21 +23,22 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 BUILT = ["index.html", "privacy.html", "terms.html", "support.html"]
 BY_HAND = ["success.html", "cancel.html"]
+NEEDED, CAN_WAIT = True, False
 
-# For each setting that may be null: a value, what the build lists while it's
-# null, the text it puts on each page, and the placeholder shown there instead.
+# For each setting that may be null: a value, whether it must be filled in
+# before draft is false, the text it puts on each page, and the placeholder shown there instead.
 SETTINGS = {
-    "yearly_price_usd": (30, "yearly price", {"index.html": "Or $30 a year."}, None),
-    "free_emails_per_month": (7, "free emails a month", {"index.html": "7 tracked emails a month, with"}, None),
-    "fair_use_emails_per_month": (450, "fair-use cap", {"index.html": "Up to 450 tracked emails a month"}, None),
-    "install_url": ("https://example.com/install", "Marketplace listing (install link)", {"index.html": "Install the Gmail add-on"}, None),
-    "contact_email": ("help@example.com", "contact address", dict.fromkeys(BUILT, "help@example.com"), "[contact address not set]"),
-    "site_url": ("https://ghost.example/", "product domain", {}, None),
-    "operator_name": ("Kim Example", "operator name (privacy policy)", dict.fromkeys(["privacy.html", "terms.html"], "run by Kim Example"), "[operator name not set]"),
-    "privacy_effective_date": ("May 1, 2031", "privacy policy effective date", {"privacy.html": "Effective May 1, 2031."}, "[effective date not set]"),
-    "terms_effective_date": ("June 2, 2032", "terms effective date", {"terms.html": "Effective June 2, 2032."}, "[effective date not set]"),
-    "governing_law": ("the State of Example", "governing law (terms)", {"terms.html": "the laws of the State of Example."}, "[governing law not set]"),
-    "refund_note": ("We refund whole months.", "refund policy (terms)", {"terms.html": "We refund whole months."}, "[refund policy not set]"),
+    "yearly_price_usd": (30, CAN_WAIT, {"index.html": "Or $30 a year."}, None),
+    "free_emails_per_month": (7, CAN_WAIT, {"index.html": "7 tracked emails a month, with"}, None),
+    "fair_use_emails_per_month": (450, CAN_WAIT, {"index.html": "Up to 450 tracked emails a month"}, None),
+    "install_url": ("https://example.com/install", CAN_WAIT, {"index.html": "Install the Gmail add-on"}, None),
+    "contact_email": ("help@example.com", NEEDED, dict.fromkeys(BUILT, "help@example.com"), "[contact address not set]"),
+    "site_url": ("https://ghost.example/", CAN_WAIT, {}, None),
+    "operator_name": ("Kim Example", NEEDED, dict.fromkeys(["privacy.html", "terms.html"], "run by Kim Example"), "[operator name not set]"),
+    "privacy_effective_date": ("May 1, 2031", NEEDED, {"privacy.html": "Effective May 1, 2031."}, "[effective date not set]"),
+    "terms_effective_date": ("June 2, 2032", NEEDED, {"terms.html": "Effective June 2, 2032."}, "[effective date not set]"),
+    "governing_law": ("the State of Example", NEEDED, {"terms.html": "the laws of the State of Example."}, "[governing law not set]"),
+    "refund_note": ("We refund whole months.", NEEDED, {"terms.html": "We refund whole months."}, "[refund policy not set]"),
 }
 # Settings the pages need that aren't in the list above keep their value from site.json.
 COMMITTED = {k: v for k, v in json.loads((ROOT / "site.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
@@ -48,8 +50,9 @@ SWITCHES = {
     "gmail_extension": {"privacy.html": ("extension", "at most 3,000 conversations"), "support.html": ("extension", "✓✓ green")},
 }
 OFF, ON = dict.fromkeys(SWITCHES, False), dict.fromkeys(SWITCHES, True)
-NULLS = {**COMMITTED, **dict.fromkeys(SETTINGS), **OFF, "draft": False, "monthly_price_usd": 3}
-FILLED = {**NULLS, **{key: s[0] for key, s in SETTINGS.items()}}
+NULLS = {**COMMITTED, **dict.fromkeys(SETTINGS), **OFF, "draft": True, "monthly_price_usd": 3}
+FILLED = {**NULLS, "draft": False, **{key: s[0] for key, s in SETTINGS.items()}}
+MUST = [key for key, s in SETTINGS.items() if s[1]]
 CANONICAL = {"index.html": "https://ghost.example/", **{p: f"https://ghost.example/{p}" for p in BUILT[1:]}}
 
 
@@ -127,14 +130,20 @@ class Case(unittest.TestCase):
         self.settings(cfg)
         r = self.run_build()
         self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout + r.stderr)
-        listed = re.search(r"^not decided yet \([^)]*\): (.*)$", r.stdout, re.M)
+        self.said = r.stdout
         pages = {name: Page((self.dir / name).read_text(encoding="utf-8")) for name in BUILT}
-        return pages, listed[1].split("; ") if listed else []
+        return pages, self.listed(r.stdout)
+
+    def listed(self, said):
+        """The settings the list names: those to fill in, then those that can wait."""
+        waiting = re.search(r"^Can stay null for now: (.*)$", said, re.M)
+        return re.findall(r"^  (\w+): ", said, re.M) + (waiting[1].split(", ") if waiting else [])
 
 
 class Settings(Case):
     def assertUndecided(self, pages, listed, open_keys):
-        self.assertEqual(listed, [SETTINGS[k][1] for k in SETTINGS if k in open_keys])
+        self.assertEqual(sorted(listed), sorted(open_keys))
+        self.assertEqual("Still to fill in" in self.said, bool(set(MUST) & open_keys))
         for name, page in pages.items():
             expected = {SETTINGS[k][3] for k in open_keys if name in SETTINGS[k][2] and SETTINGS[k][3] and name != "index.html"}
             self.assertEqual(set(page.todos), expected, name)
@@ -168,7 +177,7 @@ class Settings(Case):
     def test_each_setting_the_only_one_missing(self):
         for key in SETTINGS:
             with self.subTest(key):
-                pages, listed = self.build({**FILLED, key: None})
+                pages, listed = self.build({**FILLED, key: None, "draft": key in MUST})
                 self.assertUndecided(pages, listed, {key})
 
     def test_the_install_button_goes_where_it_should(self):
@@ -182,26 +191,22 @@ class Settings(Case):
                 self.assertIn(f"Or {shown} a year.", index)
 
     def test_draft(self):
-        for cfg in (NULLS, FILLED):
-            pages, listed = self.build({**cfg, "draft": True})
-            self.assertEqual(listed[0], "draft bar is on (price not final)")
+        for draft in (True, False):
+            pages, _ = self.build({**FILLED, "draft": draft})
+            self.assertEqual('set "draft" to false' in self.said, draft)
             for name, page in pages.items():
-                self.assertTrue(page.has_class("draft"), name)
-                self.assertIn("Draft: ", page.text, name)
-            for name, page in self.build({**cfg, "draft": False})[0].items():
-                self.assertFalse(page.has_class("draft"), name)
-                self.assertNotIn("Draft: ", page.text, name)
+                self.assertEqual(page.has_class("draft"), draft, name)
+                self.assertEqual("Draft: " in page.text, draft, name)
 
     def test_values_come_out_as_text(self):
-        odd = """<b>"Zoë" & 'Søn'</b> $5 $price $$ ${x} &amp; ñ"""
+        odd = """<b>"Zoë" & 'Søn'</b> $5 $price $$ ${x} &amp; ñ!"""
         plain = self.build(FILLED)[0]
-        keys = ["operator_name", "privacy_effective_date", "terms_effective_date", "governing_law", "refund_note"]
+        keys = ["operator_name", "governing_law", "refund_note"]
         pages = self.build({**FILLED, **dict.fromkeys(keys, odd)})[0]
         self.assertIn(f"run by {odd}", pages["privacy.html"].text)
-        self.assertIn(f"Effective {odd}.", pages["privacy.html"].text)
-        for start in ("run by ", "Effective ", "the laws of "):
+        for start in ("run by ", "the laws of "):
             self.assertIn(start + odd, pages["terms.html"].text)
-        self.assertEqual(pages["terms.html"].text.count(odd), 4)
+        self.assertEqual(pages["terms.html"].text.count(odd), 3)
         for name in BUILT:
             # No value added a tag or an attribute.
             self.assertEqual(pages[name].tags, plain[name].tags, name)
@@ -218,6 +223,117 @@ class Settings(Case):
             self.assertIn(f"mailto:{email}", pages[name].links)
             self.assertIn(email, pages[name].text)
             self.assertEqual([(t, sorted(a)) for t, a in pages[name].tags], [(t, sorted(a)) for t, a in plain[name].tags], name)
+
+
+class Rehearsal(Case):
+    """The day the last settings are filled in. Everybody in here is made up."""
+
+    VALUES = {
+        "operator_name": "Kim Example",
+        "contact_email": "help@ghost.example",
+        "privacy_effective_date": "May 1, 2031",
+        "terms_effective_date": "May 1, 2031",
+        "governing_law": "the State of Example, USA",
+        "refund_note": "We don't refund part months. Write to us if something went wrong.",
+    }
+    LEFT_OVER = r"(?i)not set\]|not decided|not final|\bdraft:|\bnull\b|\bTBD\b|\bTODO\b|[$]\{?[a-z]|[.][.]"
+
+    def fill_in(self, **changes):
+        """Changes the real site.json where a person would, and leaves its notes and the rest as they are."""
+        text = (ROOT / "site.json").read_text(encoding="utf-8")
+        for key, value in {**self.VALUES, "draft": False, **changes}.items():
+            written = json.dumps(value, ensure_ascii=False)
+            text, count = re.subn(rf'^(  "{key}": ).*?(,?)$', lambda m: m[1] + written + m[2], text, flags=re.M)
+            self.assertEqual(count, 1, key)
+        self.settings(text)
+        return text
+
+    def finished(self, **changes):
+        pages, listed = self.build(self.fill_in(**changes))
+        self.assertEqual(set(listed) & set(MUST), set())
+        for name, page in pages.items():
+            self.assertEqual(page.todos, [], name)
+            self.assertFalse(page.has_class("draft") or page.has_class("todo"), name)
+            self.assertNotRegex(page.text, self.LEFT_OVER, name)
+        return pages
+
+    def refused(self, *args):
+        """Runs a build that must stop, and returns the settings it names as still null."""
+        before = self.files()
+        r = self.run_build(*args)
+        self.assertEqual((r.returncode, r.stdout), (2, ""), r.stderr)
+        self.assertEqual(self.files(), before)
+        return re.findall(r"^    (\w+): ", r.stderr, re.M)
+
+    def test_these_are_the_settings_that_need_filling_in(self):
+        self.assertEqual(sorted(self.VALUES), sorted(MUST))
+
+    def test_all_filled_in(self):
+        pages = self.finished()
+        for words in ("Still to fill in", "Look again"):
+            self.assertNotIn(words, self.said)
+        self.assertIn("Effective May 1, 2031. Back to", pages["privacy.html"].text)
+        self.assertIn("Ghost Tracker is run by Kim Example, one person", pages["privacy.html"].text)
+        self.assertIn('run by Kim Example ("we").', pages["terms.html"].text)
+        self.assertIn("the laws of the State of Example, USA. If they change", pages["terms.html"].text)
+        self.assertIn("you've paid for. We don't refund part months. Write to us if something went wrong.", pages["terms.html"].text)
+        for name, page in pages.items():
+            self.assertIn("mailto:help@ghost.example", page.links, name)
+        r = self.run_build("--check")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Still to fill in", r.stdout)
+
+    def test_one_missing_stops_the_build_and_is_named(self):
+        for key in MUST:
+            self.fill_in(**{key: None})
+            for args in ((), ("--check",)):
+                with self.subTest(key, args=args):
+                    self.assertEqual(self.refused(*args), [key])
+
+    def test_draft_set_to_false_first_names_them_all(self):
+        self.fill_in(**dict.fromkeys(MUST))
+        self.assertEqual(sorted(self.refused()), sorted(MUST))
+
+    def test_a_past_date_is_pointed_out_until_it_is_on_the_page(self):
+        def written(days):
+            d = datetime.date.today() + datetime.timedelta(days=days)
+            return f"{d:%B} {d.day}, {d.year}"
+
+        dates = {"privacy_effective_date": written(-2), "terms_effective_date": written(2)}
+        said = f'Look again: "privacy_effective_date" is {written(-2)}, which is already past.'
+        self.fill_in(**dates)
+        r = self.run_build("--check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(said, r.stdout)
+        pages = self.finished(**dates)
+        self.assertIn(said, self.said)
+        self.assertEqual(self.said.count("Look again"), 1)
+        self.assertIn(f"Effective {written(-2)}.", pages["privacy.html"].text)
+        self.finished(**dates)
+        self.assertNotIn("Look again", self.said)
+
+    def test_long_names_quotes_and_accents(self):
+        refund = """Say "refund" to Zoë, and we'll look at it."""
+        for name in ("Bartholomew Maximilian Featherstonehaugh-Cholmondeley van der Example the Third, " * 3 + "Esq.",
+                     'Zoë "Ghost" O’Example-Núñez', "Example & Søns <Testing>, Inc."):
+            with self.subTest(name):
+                pages = self.finished(operator_name=name, refund_note=refund)
+                self.assertIn(f"is run by {name}, one person", pages["privacy.html"].text)
+                self.assertIn(f'is run by {name} ("we").', pages["terms.html"].text)
+                self.assertIn(refund, pages["terms.html"].text)
+
+    def test_an_address_that_is_not_one(self):
+        for address in ("help at ghost.example", "help@ghost", "ghost.example", "mailto:help@ghost.example"):
+            with self.subTest(address):
+                self.fill_in(contact_email=address)
+                self.assertEqual(self.refused(), [])
+                self.assertIn('"contact_email" must be one email address', self.run_build().stderr)
+
+    def test_the_check_lists_what_is_missing_and_still_passes_while_draft_is_true(self):
+        self.build({**FILLED, "draft": True, "refund_note": None, "operator_name": None})
+        r = self.run_build("--check")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(self.listed(r.stdout)), ["operator_name", "refund_note"])
 
 
 class Switches(Case):
@@ -308,13 +424,14 @@ class Refusals(Case):
             "free_emails_per_month": ["7", 0.5, 0.0, False, True, -1],
             "fair_use_emails_per_month": ["450", 1e3],
             "install_url": ["", "example.com", "http://example.com", "javascript:alert(1)", "https://", "https://a b"],
-            "contact_email": ["", "help", "a@b@c", "@example.com", "Kim <kim@example.com>", ["a@b"]],
+            "contact_email": ["", "help", "a@b@c", "@example.com", "Kim <kim@example.com>", ["a@b"],
+                              "help@example", "help@example.com.", "help@example.com,", "help@example..com", "mailto:help@example.com"],
             "site_url": ["ghost.example", 5],
-            "operator_name": ["", " Kim", "Kim\nExample", 5, {}],
-            "privacy_effective_date": [20310501, ""],
-            "terms_effective_date": [False],
-            "governing_law": ["  "],
-            "refund_note": [True, "Two\nlines"],
+            "operator_name": ["", " Kim", "Kim\nExample", 5, {}, "TBD", "not decided"],
+            "privacy_effective_date": [20310501, "", "2031-05-01", "5/1/2031", "May 1 2031", "May 1, 2031.", "may 1, 2031", "May 01, 2031", "1 May 2031"],
+            "terms_effective_date": [False, "February 30, 2031", "Jan 5, 2031"],
+            "governing_law": ["  ", "the State of Example.", "the laws of Example", "Laws of Example"],
+            "refund_note": [True, "Two\nlines.", "We refund whole months", "TBD."],
         }
         self.assertEqual(set(wrong), {"draft", "monthly_price_usd", *SETTINGS, *SWITCHES})
         for key, values in wrong.items():
@@ -325,7 +442,7 @@ class Refusals(Case):
 
     def test_no_free_tier_is_a_decision(self):
         pages, undecided = self.build({**NULLS, "free_emails_per_month": 0})
-        self.assertNotIn("free emails a month", undecided)
+        self.assertNotIn("free_emails_per_month", undecided)
         self.assertNotIn("$0", pages["index.html"].text)
 
     def test_broken_json(self):
@@ -385,7 +502,7 @@ class Check(Case):
     def test_the_committed_pages_are_up_to_date(self):
         before = self.files()
         r = self.run_build("--check")
-        self.assertEqual((r.returncode, r.stdout), (0, "pages are up to date\n"), r.stderr)
+        self.assertEqual((r.returncode, r.stdout.splitlines()[0]), (0, "pages are up to date"), r.stderr)
         self.assertEqual(self.files(), before)
 
     def test_a_build_gives_the_committed_pages_byte_for_byte(self):

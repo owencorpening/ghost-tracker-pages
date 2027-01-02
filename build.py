@@ -5,13 +5,15 @@ src/*.template.html and site.json.
     python3 build.py          write the four pages
     python3 build.py --check  write nothing; exit 1 if a page is out of step
 
-Either way it exits 2, and writes nothing, if a setting or a template is wrong.
+Either way it lists what is still to fill in, and it exits 2, and writes
+nothing, if a setting or a template is wrong, or "draft" is false too early.
 
 No dependencies beyond the Python standard library. The pages themselves have
 no JavaScript: every choice in site.json is settled here, at build time.
 Tests: python3 tests/test_build.py
 """
 import argparse
+import datetime
 import difflib
 import html
 import json
@@ -23,19 +25,19 @@ from pathlib import Path
 from string import Template
 
 ROOT = Path(__file__).resolve().parent
-UNDECIDED = {
-    "yearly_price_usd": "yearly price",
-    "free_emails_per_month": "free emails a month",
-    "fair_use_emails_per_month": "fair-use cap",
-    "install_url": "Marketplace listing (install link)",
-    "contact_email": "contact address",
-    "site_url": "product domain",
-    "operator_name": "operator name (privacy policy)",
-    "privacy_effective_date": "privacy policy effective date",
-    "terms_effective_date": "terms effective date",
-    "governing_law": "governing law (terms)",
-    "refund_note": "refund policy (terms)",
+# What must be filled in before "draft" can be false: the pages show a
+# highlighted placeholder without it. Each with what to write.
+NEEDED = {
+    "operator_name": 'who runs Ghost Tracker, such as "Kim Example"',
+    "contact_email": 'the support address, such as "help@example.com"',
+    "privacy_effective_date": 'the day the privacy policy takes effect, such as "January 5, 2027"',
+    "terms_effective_date": 'the day the terms take effect, such as "January 5, 2027"',
+    "governing_law": 'what comes after "the laws of", such as "the State of Texas, USA"',
+    "refund_note": "one or two whole sentences on refunds",
 }
+# These may be null on the finished pages too, which read right without them.
+CAN_WAIT = ("yearly_price_usd", "free_emails_per_month", "fair_use_emails_per_month", "install_url", "site_url")
+UNDECIDED = (*NEEDED, *CAN_WAIT)
 
 
 class BuildError(Exception):
@@ -60,13 +62,41 @@ def is_address(v):
 
 
 def is_email(v):
-    return is_line(v) and not any(c.isspace() for c in v) and v.count("@") == 1 and all(v.split("@"))
+    if not is_line(v) or any(c.isspace() for c in v) or v.count("@") != 1 or v.lower().startswith("mailto:"):
+        return False
+    name, domain = v.split("@")
+    parts = domain.split(".")
+    return name != "" and len(parts) > 1 and all(part.replace("-", "").isalnum() for part in parts)
+
+
+def day(v):
+    """The day a date such as "January 5, 2027" stands for, or None if it isn't written like that."""
+    try:
+        found = datetime.datetime.strptime(v, "%B %d, %Y").date()
+    except (TypeError, ValueError):
+        return None
+    return found if f"{found:%B} {found.day}, {found.year}" == v else None
+
+
+def is_law(v):
+    """The page says "governed by the laws of", this, and a full stop."""
+    return is_line(v) and not v.endswith(".") and not re.match(r"(the )?laws? of\b", v, re.I)
+
+
+def is_sentences(v):
+    return is_line(v) and re.search(r"""[.!?]["'”’)]*$""", v) is not None
+
+
+def is_decided(v):
+    """Not a note to oneself, which would end up on the page."""
+    return not (isinstance(v, str) and re.fullmatch(r"\W*(tbd|tbc|todo|null|none|n/?a|not (set|decided)( yet)?|undecided)\W*", v, re.I))
 
 
 PRICE = (is_price, "a number of dollars above 0, such as 3 or 3.5, with at most two decimals")
 COUNT = (is_count, "a whole number above 0")
 COUNT_OR_NONE = (lambda v: is_count(v) or (v == 0 and type(v) is int), "a whole number, 0 or more")
 LINE = (is_line, "one line of text in quotes, with no space at either end")
+DATE = (lambda v: day(v) is not None, "a real date written like January 5, 2027")
 ADDRESS = (is_address, "an address that starts with https://")
 # Features that aren't out yet. Each turns on its own text on the privacy and help pages.
 SWITCHES = ("notifications", "outlook_addin", "gmail_extension")
@@ -81,13 +111,13 @@ SETTINGS = {
     "loads_per_hour": COUNT,
     "alerts_per_hour": COUNT,
     "install_url": ADDRESS,
-    "contact_email": (is_email, "one email address"),
+    "contact_email": (is_email, "one email address, such as help@example.com"),
     "site_url": ADDRESS,
     "operator_name": LINE,
-    "privacy_effective_date": LINE,
-    "terms_effective_date": LINE,
-    "governing_law": LINE,
-    "refund_note": LINE,
+    "privacy_effective_date": DATE,
+    "terms_effective_date": DATE,
+    "governing_law": (is_law, 'what comes after "the laws of" on the page, with no full stop, such as the State of Texas, USA'),
+    "refund_note": (is_sentences, "one line of whole sentences, ending with a full stop"),
 }
 
 
@@ -116,7 +146,7 @@ class Settings(dict):
 
 def refuse(problems):
     if problems:
-        raise BuildError("site.json needs a change:\n" + "\n".join("  " + p for p in problems))
+        raise BuildError("site.json needs a change:\n" + "\n".join(p if p.startswith("  ") else "  " + p for p in problems))
 
 
 def check_settings(cfg):
@@ -127,10 +157,13 @@ def check_settings(cfg):
             near = difflib.get_close_matches(key, [k for k in cfg if k not in SETTINGS and not k.startswith("_")], 1)
             problems.append(f'"{key}" is missing.' + (f' Is it the one spelt "{near[0]}"?' if near else "")
                             + (" Use null if it isn't decided." if key in UNDECIDED else ""))
-        elif not (fits(cfg[key]) or (cfg[key] is None and key in UNDECIDED)):
+        elif not (fits(cfg[key]) and is_decided(cfg[key]) or (cfg[key] is None and key in UNDECIDED)):
             problems.append(f'"{key}" must be {what}' + (", or null if it isn't decided" if key in UNDECIDED else "")
                             + f", not {json.dumps(cfg[key], ensure_ascii=False)}.")
     refuse(problems)
+    missing = [f"    {key}: {what}" for key, what in NEEDED.items() if cfg[key] is None]
+    if missing and not cfg["draft"]:
+        refuse(['"draft" can\'t be false until these are filled in:', *missing])
 
 
 def no_repeats(pairs):
@@ -360,6 +393,30 @@ def in_step(name, out):
     return path.is_file() and path.read_bytes() == out.encode("utf-8")
 
 
+def still_open(cfg):
+    """The list for the person filling in site.json."""
+    missing = [key for key in NEEDED if cfg[key] is None]
+    if missing:
+        print('\nStill to fill in, in site.json:')
+        for key in missing:
+            print(f"  {key}: {NEEDED[key]}")
+        print('Then set "draft" to false.')
+    elif cfg["draft"]:
+        print('\nEverything needed is filled in. To take the draft bar off, set "draft" to false.')
+    waiting = [key for key in CAN_WAIT if cfg[key] is None]
+    if waiting:
+        print("Can stay null for now: " + ", ".join(waiting))
+
+
+def new_past_dates(cfg):
+    """A date already past that the page on disk doesn't have yet: a slip, perhaps. Later it's just how time goes."""
+    for name in ("privacy", "terms"):
+        date = cfg[f"{name}_effective_date"]
+        path = ROOT / f"{name}.html"
+        if date and day(date) < datetime.date.today() and not (path.is_file() and f"Effective {date}." in path.read_text(encoding="utf-8")):
+            print(f'Look again: "{name}_effective_date" is {date}, which is already past.')
+
+
 def build(check):
     cfg = load_settings()
     pages = {}
@@ -375,17 +432,16 @@ def build(check):
         stale = [name for name, out in pages.items() if not in_step(name, out)]
         if stale:
             print(", ".join(stale) + " out of step with site.json or src/: run python3 build.py")
-            return 1
-        print("pages are up to date")
-        return 0
+            new_past_dates(cfg)
+        else:
+            print("pages are up to date")
+        still_open(cfg)
+        return 1 if stale else 0
+    new_past_dates(cfg)
     write_all(pages)
     for name in pages:
         print(f"wrote {name}")
-    open_items = [label for key, label in UNDECIDED.items() if cfg.get(key) is None]
-    if cfg.get("draft"):
-        open_items.insert(0, "draft bar is on (price not final)")
-    if open_items:
-        print("not decided yet (left off index.html, highlighted on the other pages): " + "; ".join(open_items))
+    still_open(cfg)
     return 0
 
 
