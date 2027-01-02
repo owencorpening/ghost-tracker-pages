@@ -88,6 +88,25 @@
       <p>Two links in one email share its label, so the alert doesn't say which one was clicked. Use a different label to tell them apart.</p>
     </section>
 
+<!-- if outlook_addin -->
+    <section id="outlook">
+      <h2>Tracking an email in Outlook</h2>
+      <ol class="steps">
+        <li>Install the Ghost Tracker add-in, then start a new email in Outlook and click <strong>Track this email</strong>. If you don't see it, look under <strong>Apps</strong> or the <strong>...</strong> menu.</li>
+        <li>The first time, click <strong>Turn on alerts</strong>. We email a link to your Outlook address; click it to confirm the address is yours.</li>
+        <li>Type a label and click <strong>Insert tracking pixel</strong>. Then send the email as usual.</li>
+      </ol>
+      <ul>
+        <li><strong>Plain text emails</strong> have no room for an image. Switch the email to HTML first.</li>
+        <li><strong>Reopening a draft</strong> later can count as an open. Click <strong>That was me</strong> in the alert.</li>
+        <li><strong>Only in Gmail for now:</strong> tracked links, reminders and the list of your tracked emails in the panel. The tracked emails page works for both.</li>
+        <li><strong>Two addresses, two accounts:</strong> your account goes by email address, so an Outlook address and a Gmail address each need their own alerts and plan.</li>
+        <li><strong>To remove it,</strong> open the list of your add-ins in Outlook and remove Ghost Tracker.</li>
+      </ul>
+      <p>What it can see: <a href="privacy.html#outlook">the Outlook add-in</a> in the privacy policy.</p>
+    </section>
+
+<!-- end -->
     <section id="labels">
       <h2>What the alerts mean</h2>
       <table>
@@ -123,7 +142,12 @@
         <li><strong>Several opens close together:</strong> each email gives at most one alert in any 30 minutes.</li>
         <li><strong>A busy hour:</strong> each account gets at most $loads_per_hour loads and clicks recorded an hour; ones past that aren't recorded and send no alert. After $alerts_per_hour alerts in an hour, the rest of that hour's alerts come together in one email.</li>
         <li><strong>A late alert:</strong> when we reach our email provider's daily limit, alerts are saved and sent when it resets, usually within a day. A late alert says so and shows when the load really happened.</li>
+<!-- if not notifications -->
         <li><strong>Daily summary:</strong> if you chose one, loads come in one email a day, after 8 AM US Central time, not one by one.</li>
+<!-- end -->
+<!-- if notifications -->
+        <li><strong>Daily summary:</strong> if you chose one, or notifications, loads come in one email a day, after 8 AM US Central time. With notifications, you get both.</li>
+<!-- end -->
         <li><strong>While you're writing:</strong> Gmail loads the image once as you insert it. Ghost Tracker ignores that load, so it sends no alert for it. Opening your own Sent copy later does count as an open in Gmail.</li>
         <li><strong>Your plan isn't active:</strong> if your monthly plan ends or a payment fails, new opens aren't recorded and send no alert. Ghost Tracker doesn't email you about it. Only emails that already had an open recorded that month keep sending alerts until the month ends. To start again, click <strong>Monthly plan</strong> in the add-on.</li>
       </ul>
@@ -133,8 +157,53 @@
       <h2>Was that you?</h2>
       <p>Ghost Tracker can't tell you opening your own Sent copy from the reader opening the email. If an alert was you, click <strong>That was me</strong> in it, then the button on the page that opens. That load then shows as "You" on your tracked emails page and isn't counted as an open. You can undo it on the same page.</p>
       <p>It still counts toward your plan and the hourly limit.</p>
+<!-- if gmail_extension -->
+      <p>The <a href="#extension">Gmail extension</a> does this for you when you read your own copy in Gmail on a computer.</p>
+<!-- end -->
     </section>
 
+<!-- if gmail_extension -->
+    <section id="extension">
+      <h2>The Gmail extension</h2>
+      <p>A browser extension for Gmail on a computer. It leaves out your own views of your tracked emails by itself, and shows ticks in Gmail's message list.</p>
+      <ol class="steps">
+        <li>Install it. Its settings page opens.</li>
+        <li>In any alert email, click <strong>See your tracked emails</strong> and copy that page's address. Paste it in the settings and click <strong>Connect</strong>.</li>
+        <li>Reload Gmail.</li>
+      </ol>
+      <table>
+        <tr><th>✓✓ green</th><td>Likely opened.</td></tr>
+        <tr><th>✓? amber</th><td>Unclear: maybe a person, maybe a mail filter.</td></tr>
+        <tr><th>✓ grey</th><td>No open recorded yet, or only automatic loads.</td></tr>
+      </table>
+      <ul>
+        <li><strong>No tick?</strong> An email gets one if you sent it with the extension on, or after you open it once.</li>
+        <li><strong>An open shows as "You", but it wasn't:</strong> if the reader opens the email in Gmail within about a minute and a half of you looking at your own copy, their open can be taken for yours. Undo it on your tracked emails page.</li>
+        <li><strong>To stop it,</strong> click the extension's icon. You can turn off each of the two jobs, or click <strong>Disconnect</strong>.</li>
+      </ul>
+      <p>What it reads and sends: <a href="privacy.html#extension">the Gmail extension</a> in the privacy policy.</p>
+    </section>
+
+<!-- end -->
+<!-- if notifications -->
+    <section id="notifications">
+      <h2>Alerts on your phone or computer</h2>
+      <ol class="steps">
+        <li>In any alert email, open <strong>Instant alerts, notifications or one daily summary</strong>, then <strong>Switch to notifications</strong>.</li>
+        <li>Click <strong>Turn on</strong> and allow notifications. On an iPhone or iPad (iOS 16.4 or later), first add the page to your Home Screen and open it from there; the page shows how.</li>
+        <li>Click <strong>Send a test</strong>.</li>
+      </ol>
+      <ul>
+        <li><strong>Each device</strong> is turned on separately, up to 10.</li>
+        <li><strong>Email as a backup:</strong> you also get one email a day that lists every load, and if a notification can't be sent, the alert comes by email.</li>
+        <li><strong>Your label shows on the lock screen.</strong> To hide it, change how notifications show in your device's settings.</li>
+        <li><strong>Nothing arrives?</strong> Check that your device allows notifications from that browser, then send a test again.</li>
+        <li><strong>To turn it off,</strong> open the same link and click <strong>Turn off on this device</strong>. Or switch back to email, which turns it off on every device.</li>
+      </ul>
+      <p>What we keep for this: <a href="privacy.html#notifications">notifications</a> in the privacy policy.</p>
+    </section>
+
+<!-- end -->
     <section id="no-open">
       <h2>No open recorded</h2>
       <p>Your tracked emails page also lists emails with <strong>no open recorded</strong>. That doesn't mean the email wasn't read: a mail app that blocks images looks exactly the same. Drafts you never sent are listed too.</p>
@@ -153,7 +222,12 @@
       <ul>
         <li><strong>See your tracked emails:</strong> use the "See your tracked emails" link in any alert email.</li>
         <li><strong>Cancel or change your plan:</strong> use the "Manage your plan" link in any alert email.</li>
+<!-- if not notifications -->
         <li><strong>Choose instant alerts or one daily summary:</strong> use the "Instant alerts or one daily summary" link in any alert email.</li>
+<!-- end -->
+<!-- if notifications -->
+        <li><strong>Choose instant alerts, notifications or one daily summary:</strong> use the "Instant alerts, notifications or one daily summary" link in any alert email.</li>
+<!-- end -->
         <li><strong>Stop alerts:</strong> use the "Turn off alerts" link in any alert email.</li>
         <li><strong>Delete your data:</strong> see <a href="privacy.html#choices">your choices</a> in the privacy policy.</li>
       </ul>
