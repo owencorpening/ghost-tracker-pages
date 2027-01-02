@@ -132,12 +132,11 @@
 <!-- if gmail_extension -->
     <section id="extension">
       <h2>What the Gmail extension can access</h2>
-      <p>The extension is for Gmail in a desktop browser. It leaves out your own views of your tracked emails, and shows ticks in Gmail's message list. You install it separately from the add-on. Your browser asks you to allow two things:</p>
+      <p>The extension is for Gmail in a desktop browser. It leaves out your own views of your tracked emails, and shows ticks in Gmail's message list. You install it separately from the add-on. Your browser asks you to allow one thing:</p>
       <table>
         <tr><th scope="row">Gmail's page</th><td>So that it can find your own Ghost Tracker images, the conversations they're in, the rows of your message list and Gmail's "Message sent" note. This happens inside your browser. To do this it has access to the whole page, including your emails; it uses only the parts named here. It changes the page in two ways: it takes out your own tracking images, and draws the ticks.</td></tr>
-        <tr><th scope="row">The Ghost Tracker server</th><td>Two Google addresses, <code>script.google.com</code> and <code>script.googleusercontent.com</code>, where the server runs.</td></tr>
       </table>
-      <p><strong>What it sends us:</strong> the private code from your tracked-emails link, and the labels of your own tracked emails with your account code. It sends the code when you connect it, and both when you look at one of those emails, so that the load is marked as yours, and when your message list shows them, to get their ticks. It never sends an email's text, subject or addresses.</p>
+      <p><strong>What it sends us:</strong> the private code from your tracked-emails link, and the labels of your own tracked emails with your account code. It sends the code when you connect it and when you open its settings, and both when you look at one of those emails, so that the load is marked as yours, and when your message list shows them, to get their ticks. It never sends an email's text, subject or addresses.</p>
       <p><strong>What stays in your browser:</strong> that private code, your account code, your two settings, and a list of which Gmail conversation holds which tracked email. The list holds Gmail's conversation numbers and your labels, for at most 3,000 conversations; the oldest go first.</p>
       <p><strong>What we keep:</strong> that a load was yours, and when it was marked, for as long as we keep the load. If you look at an email before its load arrives, the server remembers that for 90 seconds.</p>
     </section>
