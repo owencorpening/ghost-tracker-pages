@@ -1,0 +1,99 @@
+$draft_bar
+Ghost Tracker
+Privacy policy
+What Ghost Tracker collects, why, who else handles it, and how to get it deleted. It covers both the people who use Ghost Tracker and the people who receive their tracked emails.
+Effective $effective_date. Back to Ghost Tracker
+The short version
+The Gmail add-on can't read your inbox or your drafts. It reads your own email address and puts a tracking image, or a tracked link you asked for, into the email you're writing, when you click the button.
+The Outlook add-in reads your Outlook address and puts the same tracking image into the email you're writing, when you click the button. It doesn't read your email.
+The Gmail extension is a separate thing you can install in your browser. It reads Gmail's page there to find your own tracking images, and never sends us an email's text, subject or addresses.
+If you turn on notifications, we keep an address for each of your devices, until you turn them off.
+About you, we keep your email address, your alert settings and, if you subscribe, your Stripe customer and subscription IDs. Stripe handles your card. We never see it.
+About each time a tracking image loads or a tracked link is clicked, we keep the time, your label, which kind of service it came from and that network's ID number. We don't store the reader's IP address, location or email address, or the address a tracked link goes to, and we never see the email itself.
+We don't sell data, show ads, or use it for anything except running Ghost Tracker.
+Email $contact to get a copy of your data or have it deleted.
+Who runs Ghost Tracker
+Ghost Tracker is run by $operator, one person, not a company with staff. "We" on this page means them. For anything about your data, email $contact.
+What the Gmail add-on can access
+When you install the add-on, Google asks you to allow five permissions. This is what each one is for:
+Run as a Gmail add-onLets the Ghost Tracker button appear in Gmail's compose window. Google's name for it: gmail.addons.execute.
+Change the draft you're writingLets the add-on put a tracking image, or a link you asked for, into the email you have open, and only when you click Insert tracking pixel or Insert tracked link. The add-on is set up with no access to the draft's contents, so it can't read what you've written, who it's to, or anything else in your mailbox. Google's name: gmail.addons.current.action.compose.
+See your email addressLets the add-on work out your Ghost Tracker account and show you where alerts go. Google's name: userinfo.email.
+Confirm who you areUsed only if you turn on reminders or click Show my tracked emails. Lets Google confirm to the Ghost Tracker server that it's really you asking, so nobody else can see your list. Google's name: openid.
+Connect to an external serviceUsed only if you turn on reminders or click Show my tracked emails. Lets the add-on ask the Ghost Tracker server which of your tracked emails have no open recorded, or how your latest tracked emails are doing. Google's name: script.external_request.
+From those permissions, the add-on uses exactly two things: your email address, and the label you type. Your email address goes to the Ghost Tracker server only when you click Turn on alerts or Monthly plan, or, if you turn on reminders, each time you open the Ghost Tracker panel, or when you click Show my tracked emails. Then it goes inside a short-lived sign-in token from Google, which the server has Google check and doesn't keep. The token also holds your Google account's ID number, which we don't use or keep. The label goes into the tracking image's address, or a tracked link's, together with a short account code made from your email address.
+Your tracked emails in Gmail: when you click Show my tracked emails in the add-on, it checks with Ghost Tracker using your Google sign-in and shows your latest tracked emails there. It doesn't read your messages.
+Ghost Tracker's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements. In particular, we use Google user data only to provide Ghost Tracker's features, we don't sell it, we don't use it for advertising, and we don't use it to train or improve AI or machine-learning models.
+What the Outlook add-in can access
+Outlook asks you to allow one permission, which Microsoft calls ReadWriteItem: to read and change the email you have open. It's the smallest permission that lets an add-in put something into an email. The add-in uses it for two things only: to see whether the email is HTML or plain text, and to insert the tracking image when you click Insert tracking pixel. It doesn't read what you've written, who it's to, or any other email.
+It also reads your Outlook address, to work out your Ghost Tracker account and show you where alerts go. That address goes to the Ghost Tracker server only when you click Turn on alerts or Monthly plan. The label you type goes into the tracking image's address, together with a short account code made from your email address, the time you inserted it and a mark that says it came from Outlook.
+The add-in keeps nothing in Outlook or on your computer. Its panel is a web page that also loads a script from Microsoft, so, as with any web page, the company that hosts the page and Microsoft can see your IP address when you open it.
+Outlook loads the image once while you write. We record that as the time you tracked the email, not as an open.
+What the Gmail extension can access
+The extension is for Gmail in a desktop browser. It leaves out your own views of your tracked emails, and shows ticks in Gmail's message list. You install it separately from the add-on. Your browser asks you to allow two things:
+Gmail's pageSo that it can find your own Ghost Tracker images, the conversations they're in, the rows of your message list and Gmail's "Message sent" note. This happens inside your browser. To do this it has access to the whole page, including your emails; it uses only the parts named here. It changes the page in two ways: it takes out your own tracking images, and draws the ticks.
+The Ghost Tracker serverTwo Google addresses, script.google.com and script.googleusercontent.com, where the server runs.
+What it sends us: the private code from your tracked-emails link, and the labels of your own tracked emails with your account code. It sends the code when you connect it, and both when you look at one of those emails, so that the load is marked as yours, and when your message list shows them, to get their ticks. It never sends an email's text, subject or addresses.
+What stays in your browser: that private code, your account code, your two settings, and a list of which Gmail conversation holds which tracked email. The list holds Gmail's conversation numbers and your labels, for at most 3,000 conversations; the oldest go first.
+What we keep: that a load was yours, and when it was marked, for as long as we keep the load. If you look at an email before its load arrives, the server remembers that for 90 seconds.
+If you turn on notifications
+Alerts can show up as notifications on your phone or computer. It's off until you click Turn on on the Notifications page and your browser asks you to allow notifications from that page.
+What we keep: for each device, an address and two keys that your browser makes for this, and when you added it. We use them only to send your alerts. We keep at most 10 devices for an account; an eleventh replaces the oldest.
+What is sent: your label, what kind of service loaded the image or that a link was clicked, the time, and the link to your tracked emails. It's encrypted so that only your browser can read it. Your browser's maker (Google, Apple, Mozilla or Microsoft) delivers it. They can see that a message was sent to your device and when, but not what it says, and hold it for up to a day if the device is off.
+How long: we delete a device's address when you click Turn off on this device, when you switch back to alerts by email (that deletes all of them), or when its browser's maker tells us that it has ended. Turning off all alerts stops notifications too, but keeps the addresses in case you turn alerts on again.
+A notification shows the label, on your lock screen too, unless you hide that in the device's settings.
+What we keep about you
+Your accountYour email address, a short account code made from it, whether alerts are on, whether you chose instant alerts or a daily summary, a private code used in your alert links, when the account was created and last changed, and old prepaid credits if you bought any.
+Your accountYour email address, a short account code made from it, whether alerts are on, whether you chose instant alerts, notifications or a daily summary, a private code used in your alert links, when the account was created and last changed, and old prepaid credits if you bought any.
+Your planIf you subscribe: your Stripe customer ID, subscription ID and whether the subscription is active, plus a record of each payment (your email, the amount, Stripe's payment ID and the date). Your card details go straight to Stripe and never reach us.
+Phone numberThe current sign-up doesn't ask for one. An earlier test form did. If you gave one there, it's kept with your account and not used.
+Your tracked emailsEach label you type, each load of its tracking image and each click of its tracked links (see the next section).
+Alerts waiting to be sentIf an alert can't go out right away, or you chose a daily summary, a copy of that load's time, label and kind of service is kept until it's sent, and deleted about 30 days later.
+Alerts waiting to be sentIf an alert can't go out right away, or you chose notifications or a daily summary, a copy of that load's time, label and kind of service is kept until it's sent, and deleted about 30 days later.
+Your devicesOnly if you turned on notifications: see above.
+Short-lived countersTo stop abuse, the server briefly remembers a scrambled form of each label and how many loads and alerts each account had in the past hour. These expire within an hour.
+The extension's requestsHow many the Gmail extension made for your account in the past hour. This count expires within an hour.
+Your own opens and remindersWhen you put a tracking image in a draft, which loads you marked as your own, and whether a reminder about an email was shown. Your choice of reminder time stays in the add-on's own settings in your Google account.
+We use this only to send you alerts, run your plan, answer your questions, and stop abuse. We also count accounts and loads for our own dashboard; those counts have no email addresses, labels or account codes in them.
+If you received a tracked email
+A Ghost Tracker email has a tiny invisible image in it. When your mail app or your mail provider's servers load that image, the Ghost Tracker server records it and the sender gets an alert. This is what is kept about that load:
+the date and time;
+the label the sender typed (for example Inv_Acme_001), which may name you or your company, because the sender chose it;
+which kind of service loaded the image: Apple, Google, Microsoft, a mail security scanner, a hosting or VPN network, or other;
+the ID number of the network the request came from (its "ASN"), which identifies a company such as Apple or your internet provider, not you;
+a technical software identifier that came with the request.
+A Ghost Tracker email can also have a tracked link. When someone clicks a tracked link, we record the time, the sender's label, the browser's user agent and the network the click came from. We don't record the IP address, the location or the address the link goes to, and the link takes you straight to that address.
+Ghost Tracker never learns your email address, and doesn't store your IP address or location. It doesn't read the email. The alert tells the sender the label, the time and what kind of service loaded the image, nothing more.
+To stop tracking images loading, turn off automatic image loading in your mail app. Apple Mail's Protect Mail Activity setting also hides opens. If you'd like the record of a load deleted, email $contact with the sender's name and, if you know it, the date of the email; the record holds only the sender's label, so that's how we find it.
+We ask everyone who uses Ghost Tracker to use it only for one-to-one email, not bulk mail. Laws on tracking images differ between countries, and some, France for one, expect the recipient's consent. Following the law where their recipients are is the sender's responsibility.
+Who else handles the data
+Ghost Tracker runs on other companies' services. Each handles data only to provide that service:
+GoogleThe add-on runs in Gmail. The server runs on Google Apps Script, your account and load records are kept in a Google Sheet, and alert emails are sent through Gmail from the operator's Google account.
+CloudflareServes the tracking image. Like any web server, it sees the IP address and device details of whatever loads the image. Ghost Tracker uses those only to label the load, and writes a short diagnostic line (label, network, software identifier) to Cloudflare's logs, which Cloudflare keeps for a short time. Payment notices from Stripe also pass through Cloudflare on their way to the server.
+Your browser's makerOnly if you turned on notifications: Google, Apple, Mozilla or Microsoft delivers them, encrypted. Cloudflare serves the Notifications page and passes each notification on. It sees the label while it encrypts it, and doesn't keep it.
+MicrosoftThe Outlook add-in runs in Outlook, and loads Microsoft's script for add-ins.
+StripeTakes payments and runs subscriptions. Stripe receives your email address and your payment details under its own privacy policy.
+We don't sell or rent data to anyone, and don't share it for advertising. We'd disclose data only if the law required it, to protect Ghost Tracker or its users from fraud or abuse, or, with notice to you first, if Ghost Tracker were taken over by someone else.
+The operator can open the Sheet and sees the alert emails in the sending account's Sent mail. They look at that data only to run and fix the service, answer you, or stop abuse.
+How long we keep it
+Account and load records are kept while your account exists. Ghost Tracker doesn't delete old records automatically yet. Payment records may be kept longer where tax or accounting law requires. Stopping alerts or cancelling your plan doesn't delete your data. Ask us to delete it, as below.
+Your choices
+See your tracked emails: the "See your tracked emails" link in any alert email opens a page listing your tracked emails and their loads and clicks, for this month, an earlier month or all of them, and emails with no open recorded. Anyone with the link can open it, so don't forward your alerts.
+Stop alerts: use the link at the bottom of any alert email. The link next to it turns them back on.
+Cancel or change your plan: use the "Manage your plan" link in any alert email, which opens Stripe's billing page.
+Remove the add-on: uninstall it in Gmail, and remove its access at myaccount.google.com/permissions.
+Remove the Outlook add-in: in Outlook, open the list of your add-ins and remove Ghost Tracker. Your account and records stay until you ask us to delete them.
+Disconnect the Gmail extension: click its icon, then Disconnect. That removes the private code, your account code and the list of conversations from your browser. You can also turn off each of its two jobs there, or remove it from your browser's extensions page.
+Turn off notifications: open "Instant alerts, notifications or one daily summary" in any alert email. You can turn off one device, or switch back to email for all of them.
+Get a copy: "Download everything (CSV)" on that page gives you a file of your tracked emails, with each load and click. It leaves out the network ID number and software identifier we also hold.
+For a copy of those, or to fix or delete your data: email $contact from the address on your account. We'll reply within 30 days. Deleting removes your account row and the load records for your labels; Stripe keeps its own payment records under its policy.
+For a copy of those, or to fix or delete your data: email $contact from the address on your account. We'll reply within 30 days. Deleting removes your account row, your notification devices and the load records for your labels; Stripe keeps its own payment records under its policy.
+Depending on where you live, you may have legal rights over your data, such as to see, correct, delete or object to its use, and to complain to your data protection authority. Email us to use them. Where the law asks for a legal basis, we rely on providing the service you signed up for, and, for recording loads of tracked emails, on the sender's and our legitimate interest in knowing whether business email arrived.
+Security
+The data sits in Google and Stripe systems, reached over encrypted connections. The Sheet isn't published or shared. Payment keys and other secrets are kept in the server's settings, not in its code. No system is perfectly secure; if a breach ever affected your data, we'd tell you.
+Children, cookies and changes
+Ghost Tracker is for business email and isn't meant for anyone under 16.
+The Ghost Tracker web pages set no cookies and have no analytics. Pages run by Google or Stripe, such as checkout, may set their own.
+If this policy changes, the new version goes on this page with a new date. If a change affects how your data is used, we'll email you before it takes effect.
+Questions about your data: $contact
+Ghost Tracker. Payments by Stripe. Not affiliated with Google or Apple.

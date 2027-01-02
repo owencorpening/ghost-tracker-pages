@@ -1,0 +1,32 @@
+$draft_bar
+Ghost Tracker
+Terms of service
+The rules for using Ghost Tracker, in plain words. By installing the add-on or starting a plan, you agree to them.
+Effective $effective_date. Back to Ghost Tracker
+The service
+Ghost Tracker is run by $operator ("we"). It is a Gmail add-on and a small web service. When you ask it to, the add-on puts a tiny image into an email you're writing. When that image loads, Ghost Tracker emails you an alert that says when it loaded and what kind of service loaded it.
+How Ghost Tracker handles data is in the privacy policy, which is part of these terms.
+What an alert does and doesn't mean
+An alert means the image was loaded. It doesn't prove that a person read the email. Apple Mail, Gmail and company mail filters load images on their own, sometimes before anyone opens the email, and some mail apps block images, so a real read can also go unseen. Ghost Tracker labels each load as well as it can, but it can't be certain.
+Don't rely on an alert as evidence that someone received or read something, in court or anywhere else.
+Using it fairly
+Ghost Tracker is for one-to-one business email, such as invoices, quotes and follow-ups. You agree not to:
+use it for bulk or marketing mail, or for spam;
+use it to watch, harass or locate a person;
+use it where the law requires the recipient's consent to tracking and you don't have it, as France's regulator says it does for most tracking images;
+try to break, overload or get around the service, its limits or its billing;
+use someone else's account or email address.
+Following the laws that apply to you and your recipients is your responsibility. We may suspend or close an account that breaks these rules.
+Plans and payment
+The price and what each plan includes are on the Ghost Tracker page. The monthly plan is paid through Stripe and renews each month until you cancel. Cancel any time from the "Manage your plan" link in any alert email. Cancelling stops the next renewal, and alerts continue until the end of the month you've paid for. $refunds
+If the price changes, we'll email you at least 30 days before your plan renews at the new price.
+Ending your use
+You can stop at any time: cancel your plan, turn off alerts, and remove the add-on. To have your data deleted, follow the steps in the privacy policy. If we ever shut Ghost Tracker down, we'll give at least 30 days' notice by email and stop charging.
+No guarantees
+Ghost Tracker is provided "as is". We work to keep it running and accurate, but we don't promise that it will be available all the time, that every load will be caught, or that every label will be right.
+As far as the law allows, we aren't liable for indirect or consequential losses, such as lost business, and our total liability to you is limited to what you paid for Ghost Tracker in the 12 months before the claim.
+Other things
+These terms are governed by the laws of $governing_law. If they change, the new version goes on this page with a new date, and we'll email subscribers before a change that affects them takes effect.
+Ghost Tracker isn't affiliated with Google, Apple or Microsoft.
+Questions about these terms: $contact
+Ghost Tracker. Privacy policy. Help.
