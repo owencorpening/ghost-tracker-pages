@@ -93,7 +93,8 @@
         <li>Type a label you'll recognise, like <code>Inv_Acme_001</code>, and click <strong>Insert tracking pixel</strong>. It adds an invisible 1&times;1 image. There's no "tracked" signature or banner.</li>
         <li>Send. When the image loads, an alert goes to your Gmail address with the label and the time.</li>
       </ol>
-      <p class="small">Gmail loads the image once while it's still a draft. Ghost Tracker ignores that load, so you won't get an alert before you've sent.</p>
+      <p class="small">The first time, turn on alerts and start the monthly plan from the same panel. Opens are only recorded while you're on the plan.</p>
+      <p class="small">Gmail loads the image as you insert it. Ghost Tracker ignores Gmail's loads in the first 2 minutes, so adding the image sends no alert.</p>
     </section>
 
     <section id="honest">
@@ -103,9 +104,11 @@
         <tr><th scope="row">Opened in Gmail</th><td>Loaded through Google's image servers. A good time to follow up. Gmail may not report later opens of the same email.</td></tr>
         <tr><th scope="row">Fetched by Apple</th><td>Apple Mail fetches images by itself when an email arrives, often before anyone reads it. The alert says so, and doesn't call it a read.</td></tr>
         <tr><th scope="row">Loaded through Microsoft</th><td>Either Outlook opened it, or a company mail filter checked it before delivery.</td></tr>
-        <tr><th scope="row">Opened</th><td>Opened in a mail app Ghost Tracker can't identify.</td></tr>
+        <tr><th scope="row">Checked by a security scanner</th><td>A mail security company's filter checked the email. Not a person opening it.</td></tr>
+        <tr><th scope="row">Unclear by whom</th><td>Something Ghost Tracker can't identify loaded it: a mail app, or a filter checking the email.</td></tr>
       </table>
-      <p class="small">A pixel load is a signal, not proof that a person read your email. If you open your own Sent copy in Gmail, that counts as an open too.</p>
+      <p>Each alert also gives one verdict for the email so far: <strong>Likely opened</strong>, <strong>Unclear</strong> or <strong>Automatic only</strong>.</p>
+      <p class="small">A pixel load is a signal, not proof that a person read your email. If you open your own Sent copy in Gmail, that counts as an open too, until you click <strong>That was me</strong> in the alert.</p>
     </section>
 
     <section id="pricing">
@@ -130,9 +133,9 @@
     <section id="privacy">
       <h2>Privacy, in short</h2>
       <ul>
-        <li><strong>The add-on can't read your mail.</strong> It asks Google for three permissions: to run in Gmail, to insert the image into the email you're writing, and to read your own email address. It can't see your inbox or the draft.</li>
-        <li><strong>What's kept about you:</strong> your email address, whether alerts are on, and your Stripe customer and subscription IDs if you subscribe. Card details go to Stripe and never reach Ghost Tracker.</li>
-        <li><strong>What's kept about each load:</strong> the time, your label, who loaded it (Apple, Google, Microsoft or other) and that network's ID number. Not the reader's IP address, location or the email itself.</li>
+        <li><strong>The add-on can't read your mail.</strong> It asks Google for five permissions: to run in Gmail, to insert the image or link into the email you're writing, to see your own email address, and two that let it check with Ghost Tracker, as you, how your tracked emails are doing. It can't see your inbox or what the draft says.</li>
+        <li><strong>What's kept about you:</strong> your email address, your alert settings, when you tracked each email, and your Stripe customer and subscription IDs if you subscribe. Card details go to Stripe and never reach Ghost Tracker.</li>
+        <li><strong>What's kept about each load:</strong> the time, your label, what kind of service loaded it (such as Apple, Google or a mail filter), that network's ID number and a software identifier. The same for a click on a tracked link. Not the reader's IP address, location or the email itself.</li>
         <li><strong>Turning it off:</strong> every alert has a link to stop alerts, and one to manage or cancel your plan.</li>
       </ul>
       <p class="small">Ghost Tracker is made for one-to-one email, not bulk mail. Some places, France for one, say a tracking pixel needs the recipient's consent, so check the rules where your recipients are.</p>
